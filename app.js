@@ -2713,41 +2713,72 @@ function loadPuzzle(puzzleId) {
                 <div class="stmt-text text-xs leading-snug pl-5 italic">${escapeHTML(st.text)}</div>
             `;
             let stmtLongPressTimer = null;
-            let stmtDidLongPress = false;
+            let stmtLongPressFired = false;   // กดค้างสำเร็จและนิ้วยังไม่ยก (ไม่จำกัดเวลา)
+            let stmtSuppressClickUntil = 0;
+            let stmtLastTouchAt = 0;
+            let stmtStartX = 0;
+            let stmtStartY = 0;
+
+            const clearStmtTimer = () => {
+                if (stmtLongPressTimer) {
+                    clearTimeout(stmtLongPressTimer);
+                    stmtLongPressTimer = null;
+                }
+            };
 
             li.addEventListener('click', (e) => {
-                if (stmtDidLongPress) {
+                if (Date.now() < stmtSuppressClickUntil) {
                     e.preventDefault();
-                    stmtDidLongPress = false;
                     return;
                 }
                 toggleStatementState(li);
             });
 
+            // คลิกขวาด้วยเมาส์ -> สลับ ?  (Android ยิง contextmenu ตามหลังการกดค้างด้วย จึงต้องข้ามกรณีนั้น)
             li.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
+                if (stmtLongPressFired || Date.now() - stmtLastTouchAt < 1500) return;
                 toggleStatementSuspectState(li);
             });
 
-            li.addEventListener('touchstart', () => {
-                stmtDidLongPress = false;
+            li.addEventListener('touchstart', (e) => {
+                stmtLastTouchAt = Date.now();
+                stmtLongPressFired = false;
+                clearStmtTimer();
+                if (e.touches.length !== 1) return;
+                stmtStartX = e.touches[0].clientX;
+                stmtStartY = e.touches[0].clientY;
                 stmtLongPressTimer = setTimeout(() => {
-                    stmtDidLongPress = true;
+                    stmtLongPressTimer = null;
+                    stmtLongPressFired = true;
+                    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
                     toggleStatementSuspectState(li);
                 }, 420);
             }, { passive: true });
 
-            li.addEventListener('touchend', () => {
-                if (stmtLongPressTimer) {
-                    clearTimeout(stmtLongPressTimer);
-                    stmtLongPressTimer = null;
+            li.addEventListener('touchend', (e) => {
+                stmtLastTouchAt = Date.now();
+                clearStmtTimer();
+                if (stmtLongPressFired) {
+                    stmtLongPressFired = false;
+                    stmtSuppressClickUntil = Date.now() + 600;
+                    if (e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
                 }
-            });
+            }, { passive: false });
 
-            li.addEventListener('touchmove', () => {
-                if (stmtLongPressTimer) {
-                    clearTimeout(stmtLongPressTimer);
-                    stmtLongPressTimer = null;
+            li.addEventListener('touchmove', (e) => {
+                if (!stmtLongPressTimer) return;
+                const t = e.touches[0];
+                if (Math.abs(t.clientX - stmtStartX) > 12 || Math.abs(t.clientY - stmtStartY) > 12) {
+                    clearStmtTimer();
+                }
+            }, { passive: true });
+
+            li.addEventListener('touchcancel', () => {
+                clearStmtTimer();
+                if (stmtLongPressFired) {
+                    stmtLongPressFired = false;
+                    stmtSuppressClickUntil = Date.now() + 600;
                 }
             }, { passive: true });
 

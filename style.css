@@ -137,3 +137,6 @@ button, [role="button"], .grid-cell { touch-action: manipulation; }
 /* ตารางวิเคราะห์: กันเมนูกดค้างของมือถือแย่งการกดค้างเพื่อใส่ ? */
 .grid-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .logic-grid-table { -webkit-touch-callout: none; }
+
+/* การ์ดคำให้การ: กันเมนู/การเลือกข้อความตอนกดค้างเพื่อใส่ ? */
+.statement-card, .statement-card * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
