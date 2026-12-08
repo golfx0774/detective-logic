@@ -2713,8 +2713,7 @@ function loadPuzzle(puzzleId) {
                 <div class="stmt-text text-xs leading-snug pl-5 italic">${escapeHTML(st.text)}</div>
             `;
             let stmtLongPressTimer = null;
-            let stmtLongPressFired = false;   // กดค้างสำเร็จและนิ้วยังไม่ยก (ไม่จำกัดเวลา)
-            let stmtSuppressClickUntil = 0;
+            let stmtLongPressFired = false;   // ค้างอยู่จนกว่าจะเริ่มแตะครั้งถัดไป (ไม่ผูกกับเวลา)
             let stmtLastTouchAt = 0;
             let stmtStartX = 0;
             let stmtStartY = 0;
@@ -2726,19 +2725,32 @@ function loadPuzzle(puzzleId) {
                 }
             };
 
+            // ตัวจับเวลา 420ms หรือ contextmenu ใครมาก่อนก็ทำงาน แต่ทำแค่ครั้งเดียวต่อการกดค้าง
+            const fireStmtLongPress = () => {
+                if (stmtLongPressFired) return;
+                stmtLongPressFired = true;
+                clearStmtTimer();
+                if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+                toggleStatementSuspectState(li);
+            };
+
             li.addEventListener('click', (e) => {
-                if (Date.now() < stmtSuppressClickUntil) {
+                if (stmtLongPressFired) {
+                    // click ที่เบราว์เซอร์ยิงตามหลังการกดค้าง ไม่ว่าจะช้าแค่ไหน
                     e.preventDefault();
+                    stmtLongPressFired = false;
                     return;
                 }
                 toggleStatementState(li);
             });
 
-            // คลิกขวาด้วยเมาส์ -> สลับ ?  (Android ยิง contextmenu ตามหลังการกดค้างด้วย จึงต้องข้ามกรณีนั้น)
             li.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
-                if (stmtLongPressFired || Date.now() - stmtLastTouchAt < 1500) return;
-                toggleStatementSuspectState(li);
+                if (Date.now() - stmtLastTouchAt < 1500) {
+                    fireStmtLongPress();            // มาจากนิ้ว = นับเป็นการกดค้าง (ซ้ำจะถูกข้าม)
+                } else {
+                    toggleStatementSuspectState(li); // คลิกขวาด้วยเมาส์
+                }
             });
 
             li.addEventListener('touchstart', (e) => {
@@ -2748,22 +2760,13 @@ function loadPuzzle(puzzleId) {
                 if (e.touches.length !== 1) return;
                 stmtStartX = e.touches[0].clientX;
                 stmtStartY = e.touches[0].clientY;
-                stmtLongPressTimer = setTimeout(() => {
-                    stmtLongPressTimer = null;
-                    stmtLongPressFired = true;
-                    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
-                    toggleStatementSuspectState(li);
-                }, 420);
+                stmtLongPressTimer = setTimeout(fireStmtLongPress, 420);
             }, { passive: true });
 
             li.addEventListener('touchend', (e) => {
                 stmtLastTouchAt = Date.now();
                 clearStmtTimer();
-                if (stmtLongPressFired) {
-                    stmtLongPressFired = false;
-                    stmtSuppressClickUntil = Date.now() + 600;
-                    if (e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
-                }
+                if (stmtLongPressFired && e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
             }, { passive: false });
 
             li.addEventListener('touchmove', (e) => {
@@ -2774,12 +2777,9 @@ function loadPuzzle(puzzleId) {
                 }
             }, { passive: true });
 
+            // touchcancel: เคลียร์แค่ตัวจับเวลา ห้ามรีเซ็ตธงกดค้าง (นิ้วอาจยังค้างอยู่)
             li.addEventListener('touchcancel', () => {
                 clearStmtTimer();
-                if (stmtLongPressFired) {
-                    stmtLongPressFired = false;
-                    stmtSuppressClickUntil = Date.now() + 600;
-                }
             }, { passive: true });
 
             applyStatementCardVisual(li, savedStmtStates[idx] || 0);
@@ -3403,9 +3403,8 @@ function clearTestInkOnly() {
 let gridLongPressTimer = null;
 let gridTouchStartX = 0;
 let gridTouchStartY = 0;
-let gridSuppressClickUntil = 0;   // กัน click ที่ตามมาหลังยกนิ้วจากการกดค้าง
-let gridLongPressFired = false;   // กดค้างสำเร็จแล้วและนิ้วยังไม่ยก (ไม่จำกัดเวลา)
-let gridLastTouchAt = 0;          // กัน contextmenu ที่ Android ยิงตามหลังการกดค้าง
+let gridLastTouchAt = 0;          // ใช้แยก contextmenu ที่มาจากนิ้วออกจากคลิกขวาของเมาส์
+let gridLongPressFired = false;   // ค้างอยู่จนกว่าจะเริ่มแตะครั้งถัดไป (ไม่ผูกกับเวลา)
 const GRID_LONG_PRESS_MS = 420;
 const GRID_LONG_PRESS_MOVE_TOL = 12; // px ที่นิ้วขยับได้โดยไม่ยกเลิกการกดค้าง
 
@@ -3429,6 +3428,15 @@ function toggleGridMaybe(sub, r, c) {
     saveCurrentCaseProgress();
 }
 
+// ตัวจับเวลา 420ms หรือ contextmenu ใครมาก่อนก็ทำงาน แต่ทำแค่ครั้งเดียวต่อการกดค้าง
+function fireGridLongPress(sub, r, c) {
+    if (gridLongPressFired) return;
+    gridLongPressFired = true;
+    clearGridLongPressTimer();
+    if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+    toggleGridMaybe(sub, r, c);
+}
+
 function attachGridCellListeners() {
     const cells = document.querySelectorAll('#logic-grid-wrapper .grid-cell');
     cells.forEach(cell => {
@@ -3437,8 +3445,11 @@ function attachGridCellListeners() {
         const c = parseInt(cell.dataset.c, 10);
 
         cell.addEventListener('click', (e) => {
-            if (Date.now() < gridSuppressClickUntil) {
+            if (gridLongPressFired) {
+                // click ที่เบราว์เซอร์ยิงตามหลังการกดค้าง ไม่ว่าจะช้าแค่ไหน
+                // (ช่องถูกวาดใหม่แล้ว click จึงมาตกที่ช่องใหม่ ต้องเช็กธงระดับโมดูล)
                 e.preventDefault();
+                gridLongPressFired = false;
                 return;
             }
             pushGridUndoSnapshot();
@@ -3475,13 +3486,13 @@ function attachGridCellListeners() {
             saveCurrentCaseProgress();
         });
 
-        // คลิกขวาด้วยเมาส์ (เดสก์ท็อป) -> สลับ ?
-        // บนมือถือ Android เบราว์เซอร์จะยิง contextmenu ตามหลังการกดค้างด้วย
-        // ถ้าไม่กัน มันจะสลับ ? ซ้ำอีกรอบจน ? หายทันที
         cell.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            if (gridLongPressFired || Date.now() - gridLastTouchAt < 1500) return; // มาจากการสัมผัส ให้ touch handler จัดการ
-            toggleGridMaybe(sub, r, c);
+            if (Date.now() - gridLastTouchAt < 1500) {
+                fireGridLongPress(sub, r, c);   // มาจากนิ้ว = นับเป็นการกดค้าง (ซ้ำจะถูกข้าม)
+            } else {
+                toggleGridMaybe(sub, r, c);     // คลิกขวาด้วยเมาส์
+            }
         });
 
         cell.addEventListener('touchstart', (e) => {
@@ -3491,23 +3502,13 @@ function attachGridCellListeners() {
             if (e.touches.length !== 1) return;
             gridTouchStartX = e.touches[0].clientX;
             gridTouchStartY = e.touches[0].clientY;
-            gridLongPressTimer = setTimeout(() => {
-                gridLongPressTimer = null;
-                gridLongPressFired = true; // คงอยู่จนกว่าจะยกนิ้ว ไม่ว่าจะกดค้างนานแค่ไหน
-                if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
-                toggleGridMaybe(sub, r, c);
-            }, GRID_LONG_PRESS_MS);
+            gridLongPressTimer = setTimeout(() => fireGridLongPress(sub, r, c), GRID_LONG_PRESS_MS);
         }, { passive: true });
 
         cell.addEventListener('touchend', (e) => {
             gridLastTouchAt = Date.now();
             clearGridLongPressTimer();
-            // ถ้ากดค้างสำเร็จ ห้ามให้เบราว์เซอร์สร้าง click ตามมาตอนยกนิ้ว
-            if (gridLongPressFired) {
-                gridLongPressFired = false;
-                gridSuppressClickUntil = Date.now() + 600;
-                if (e.cancelable) e.preventDefault();
-            }
+            if (gridLongPressFired && e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
         }, { passive: false });
 
         cell.addEventListener('touchmove', (e) => {
@@ -3515,18 +3516,14 @@ function attachGridCellListeners() {
             const t = e.touches[0];
             const dx = Math.abs(t.clientX - gridTouchStartX);
             const dy = Math.abs(t.clientY - gridTouchStartY);
-            // นิ้วสั่นเล็กน้อยเป็นเรื่องปกติ ยกเลิกเฉพาะตอนเลื่อนจริงๆ
             if (dx > GRID_LONG_PRESS_MOVE_TOL || dy > GRID_LONG_PRESS_MOVE_TOL) {
                 clearGridLongPressTimer();
             }
         }, { passive: true });
 
+        // touchcancel: เคลียร์แค่ตัวจับเวลา ห้ามรีเซ็ตธงกดค้าง (นิ้วอาจยังค้างอยู่)
         cell.addEventListener('touchcancel', () => {
             clearGridLongPressTimer();
-            if (gridLongPressFired) {
-                gridLongPressFired = false;
-                gridSuppressClickUntil = Date.now() + 600;
-            }
         }, { passive: true });
     });
 }
