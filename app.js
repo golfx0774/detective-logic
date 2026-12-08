@@ -3098,7 +3098,7 @@ function checkGridConflicts() {
     const isCheck = (val) => val === 2 || val === 5;
     const isCross = (val) => val === 1 || val === 4;
 
-    // 1. ตรวจสอบความขัดแย้งภายในตารางย่อยแต่ละกลุ่ม (ติ๊ก ✓ ซ้ำในแถว/คอลัมน์ หรือกากบาท ✗ ครบทุกช่อง)
+    // ตรวจความขัดแย้งภายในตารางย่อยแต่ละกลุ่ม (ติ๊ก ✓ ซ้ำในแถว/คอลัมน์ หรือกากบาท ✗ ครบทุกช่อง)
     function scanMatrix(mat, subName, rowItems, colItems, rowGroupLabel, colGroupLabel) {
         for (let r = 0; r < N; r++) {
             const checks = [];
@@ -3138,89 +3138,58 @@ function checkGridConflicts() {
     scanMatrix(gridState.WL, 'WL', W, L, 'อาวุธ', 'สถานที่');
     scanMatrix(gridState.LS, 'LS', L, S, 'สถานที่', 'ผู้ต้องสงสัย');
 
-    // 2. ตรวจสอบความขัดแย้งแบบเชื่อมโยง 3 ทาง (ผู้ต้องสงสัย <-> อาวุธ <-> สถานที่)
-    // กรณีที่ 2.1: ผู้ต้องสงสัย s ถืออาวุธ w (WS) และอยู่ที่ l (LS) => อาวุธ w ต้องอยู่ที่ l (WL)
+    // ภายในตารางย่อยเดียว แจ้งเตือน 2 กรณี: (1) ติ๊ก ✓ มากกว่า 1 ช่องในแถว/คอลัมน์ (2) กากบาท ✗ ครบทุกช่องจนไม่เหลือ ✓ เลย
+
+    // แจ้งเตือนความขัดแย้งข้ามตาราง เฉพาะกรณีที่ทุกช่องที่เกี่ยวข้องเป็น ✓ แล้วเท่านั้น
+    // (ไม่นับช่อง ✗ เพราะผู้เล่นต้องกด ✗ ก่อนถึงจะเป็น ✓ — อาจกำลังกดต่ออีกครั้งเพื่อให้ถูก)
     for (let s = 0; s < N; s++) {
         for (let w = 0; w < N; w++) {
-            if (!isCheck(gridState.WS[w][s])) continue;
-            for (let l = 0; l < N; l++) {
-                if (!isCheck(gridState.LS[l][s])) continue;
-
-                // เช็กว่าอาวุธ w ถูกติ๊ก ✓ คู่กับสถานที่อื่น l2 หรือไม่
-                for (let l2 = 0; l2 < N; l2++) {
-                    if (l2 !== l && isCheck(gridState.WL[w][l2])) {
+            if (isCheck(gridState.WS[w][s])) {
+                // ผู้ต้องสงสัย s ถืออาวุธ w และอยู่ที่ l แต่อาวุธ w ถูกติ๊ก ✓ อยู่ที่ l2 ซึ่งต่างกัน
+                for (let l = 0; l < N; l++) {
+                    if (!isCheck(gridState.LS[l][s])) continue;
+                    for (let l2 = 0; l2 < N; l2++) {
+                        if (l2 === l || !isCheck(gridState.WL[w][l2])) continue;
                         conflictCells.add(`WS:${w}:${s}`);
                         conflictCells.add(`LS:${l}:${s}`);
                         conflictCells.add(`WL:${w}:${l2}`);
                         messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกติ๊ก ✓ อยู่ที่ "${L[l2].name}"`);
                     }
                 }
-
-                // เช็กว่าช่องระหว่างอาวุธ w กับสถานที่ l ถูกกากบาท ✗ ไว้หรือไม่
-                if (isCross(gridState.WL[w][l])) {
-                    conflictCells.add(`WS:${w}:${s}`);
-                    conflictCells.add(`LS:${l}:${s}`);
-                    conflictCells.add(`WL:${w}:${l}`);
-                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ช่อง "${W[w].name}" กับ "${L[l].name}" ถูกกากบาท ✗ ไว้`);
-                }
-            }
-        }
-    }
-
-    // กรณีที่ 2.2: ผู้ต้องสงสัย s ถืออาวุธ w (WS) และอาวุธ w อยู่ที่ l (WL) => ผู้ต้องสงสัย s ต้องอยู่ที่ l (LS)
-    for (let s = 0; s < N; s++) {
-        for (let w = 0; w < N; w++) {
-            if (!isCheck(gridState.WS[w][s])) continue;
-            for (let l = 0; l < N; l++) {
-                if (!isCheck(gridState.WL[w][l])) continue;
-
-                // เช็กว่าสถานที่ l ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัยคนอื่น s2 หรือไม่
-                for (let s2 = 0; s2 < N; s2++) {
-                    if (s2 !== s && isCheck(gridState.LS[l][s2])) {
+                // ผู้ต้องสงสัย s ถืออาวุธ w ซึ่งอยู่ที่ l แต่สถานที่ l ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัย s2 คนอื่น
+                for (let l = 0; l < N; l++) {
+                    if (!isCheck(gridState.WL[w][l])) continue;
+                    for (let s2 = 0; s2 < N; s2++) {
+                        if (s2 === s || !isCheck(gridState.LS[l][s2])) continue;
                         conflictCells.add(`WS:${w}:${s}`);
                         conflictCells.add(`WL:${w}:${l}`);
                         conflictCells.add(`LS:${l}:${s2}`);
                         messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${L[l].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`);
                     }
                 }
-
-                // เช็กว่าช่องระหว่างผู้ต้องสงสัย s กับสถานที่ l ถูกกากบาท ✗ ไว้หรือไม่
-                if (isCross(gridState.LS[l][s])) {
-                    conflictCells.add(`WS:${w}:${s}`);
-                    conflictCells.add(`WL:${w}:${l}`);
-                    conflictCells.add(`LS:${l}:${s}`);
-                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ช่อง "${S[s].name}" กับ "${L[l].name}" ถูกกากบาท ✗ ไว้`);
-                }
             }
         }
     }
-
-    // กรณีที่ 2.3: ผู้ต้องสงสัย s อยู่ที่ l (LS) และอาวุธ w อยู่ที่ l (WL) => ผู้ต้องสงสัย s ต้องถืออาวุธ w (WS)
+    // ผู้ต้องสงสัย s อยู่ที่ l ซึ่งมีอาวุธ w อยู่ แต่อาวุธ w ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัย s2 คนอื่น
     for (let s = 0; s < N; s++) {
         for (let l = 0; l < N; l++) {
             if (!isCheck(gridState.LS[l][s])) continue;
             for (let w = 0; w < N; w++) {
                 if (!isCheck(gridState.WL[w][l])) continue;
-
-                // เช็กว่าอาวุธ w ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัยคนอื่น s2 หรือไม่
                 for (let s2 = 0; s2 < N; s2++) {
-                    if (s2 !== s && isCheck(gridState.WS[w][s2])) {
-                        conflictCells.add(`LS:${l}:${s}`);
-                        conflictCells.add(`WL:${w}:${l}`);
-                        conflictCells.add(`WS:${w}:${s2}`);
-                        messages.push(`"${S[s].name}" อยู่ที่ "${L[l].name}" ซึ่งมี "${W[w].name}" อยู่ แต่ "${W[w].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`);
-                    }
-                }
-
-                // เช็กว่าช่องระหว่างผู้ต้องสงสัย s กับอาวุธ w ถูกกากบาท ✗ ไว้หรือไม่
-                if (isCross(gridState.WS[w][s])) {
+                    if (s2 === s || !isCheck(gridState.WS[w][s2])) continue;
                     conflictCells.add(`LS:${l}:${s}`);
                     conflictCells.add(`WL:${w}:${l}`);
-                    conflictCells.add(`WS:${w}:${s}`);
-                    messages.push(`"${S[s].name}" อยู่ที่ "${L[l].name}" ซึ่งมี "${W[w].name}" อยู่ แต่ช่อง "${S[s].name}" กับ "${W[w].name}" ถูกกากบาท ✗ ไว้`);
+                    conflictCells.add(`WS:${w}:${s2}`);
+                    messages.push(`"${S[s].name}" อยู่ที่ "${L[l].name}" ซึ่งมี "${W[w].name}" อยู่ แต่ "${W[w].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`);
                 }
             }
         }
+    }
+    {
+        const uniq = Array.from(new Set(messages));
+        messages.length = 0;
+        messages.push(...uniq);
     }
 
     if (warningEl && textEl) {
