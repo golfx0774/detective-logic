@@ -3353,66 +3353,73 @@ function checkGridConflicts() {
     const S = currentPuzzle.suspects;
     const L = currentPuzzle.locations;
     const W = currentPuzzle.weapons;
-    const messages = [];
+    const conflictDetails = [];
 
     const isCheck = (val) => val === 2 || val === 5;
     const isCross = (val) => val === 1 || val === 4;
+    const isLastCell = (sub, r, c) =>
+        Boolean(lastGridAction && lastGridAction.sub === sub && lastGridAction.r === r && lastGridAction.c === c);
 
-    function scanMatrix(mat, subName, rowItems, colItems, rowGroupLabel, colGroupLabel) {
+    function addConflict(cells, text) {
+        cells.forEach(([sub, r, c]) => conflictCells.add(`${sub}:${r}:${c}`));
+        const involvesLast = cells.some(([sub, r, c]) => isLastCell(sub, r, c));
+        conflictDetails.push({ text, involvesLast });
+    }
+
+    function scanMatrix(mat, subName, rowItems, colItems) {
         for (let r = 0; r < N; r++) {
             const checks = [];
-            let crossCount = 0;
             for (let c = 0; c < N; c++) {
                 if (isCheck(mat[r][c])) checks.push(c);
-                else if (isCross(mat[r][c])) crossCount++;
             }
             if (checks.length > 1) {
-                checks.forEach(c => conflictCells.add(`${subName}:${r}:${c}`));
                 const names = checks.map(c => `"${colItems[c].name}"`).join(' และ ');
-                messages.push(`${rowGroupLabel} "${rowItems[r].name}" ถูกติ๊ก ✓ คู่กับ ${colGroupLabel}พร้อมกัน (${names}) — แต่ละรายการจับคู่ได้เพียง 1 อย่างเท่านั้น`);
+                addConflict(
+                    checks.map(c => [subName, r, c]),
+                    `"${rowItems[r].name}" ถูกติ๊ก ✓ ซ้ำซ้อนคู่กับทั้ง ${names}`
+                );
             }
         }
         for (let c = 0; c < N; c++) {
             const checks = [];
-            let crossCount = 0;
             for (let r = 0; r < N; r++) {
                 if (isCheck(mat[r][c])) checks.push(r);
-                else if (isCross(mat[r][c])) crossCount++;
             }
             if (checks.length > 1) {
-                checks.forEach(r => conflictCells.add(`${subName}:${r}:${c}`));
                 const names = checks.map(r => `"${rowItems[r].name}"`).join(' และ ');
-                messages.push(`${colGroupLabel} "${colItems[c].name}" ถูกติ๊ก ✓ คู่กับ ${rowGroupLabel}พร้อมกัน (${names}) — แต่ละรายการจับคู่ได้เพียง 1 อย่างเท่านั้น`);
+                addConflict(
+                    checks.map(r => [subName, r, c]),
+                    `"${colItems[c].name}" ถูกติ๊ก ✓ ซ้ำซ้อนคู่กับทั้ง ${names}`
+                );
             }
         }
     }
 
-    scanMatrix(gridState.WS, 'WS', W, S, 'อาวุธ', 'ผู้ต้องสงสัย');
-    scanMatrix(gridState.WL, 'WL', W, L, 'อาวุธ', 'สถานที่');
-    scanMatrix(gridState.LS, 'LS', L, S, 'สถานที่', 'ผู้ต้องสงสัย');
+    scanMatrix(gridState.WS, 'WS', W, S);
+    scanMatrix(gridState.WL, 'WL', W, L);
+    scanMatrix(gridState.LS, 'LS', L, S);
 
     for (let s = 0; s < N; s++) {
         for (let w = 0; w < N; w++) {
-            if (isCheck(gridState.WS[w][s])) {
-                for (let l = 0; l < N; l++) {
-                    if (!isCheck(gridState.LS[l][s])) continue;
-                    for (let l2 = 0; l2 < N; l2++) {
-                        if (l2 === l || !isCheck(gridState.WL[w][l2])) continue;
-                        conflictCells.add(`WS:${w}:${s}`);
-                        conflictCells.add(`LS:${l}:${s}`);
-                        conflictCells.add(`WL:${w}:${l2}`);
-                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกติ๊ก ✓ อยู่ที่ "${L[l2].name}"`);
-                    }
+            if (!isCheck(gridState.WS[w][s])) continue;
+            for (let l = 0; l < N; l++) {
+                if (!isCheck(gridState.LS[l][s])) continue;
+                for (let l2 = 0; l2 < N; l2++) {
+                    if (l2 === l || !isCheck(gridState.WL[w][l2])) continue;
+                    addConflict(
+                        [['WS', w, s], ['LS', l, s], ['WL', w, l2]],
+                        `"${S[s].name}" ถือ "${W[w].name}" ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกติ๊ก ✓ อยู่ที่ "${L[l2].name}"`
+                    );
                 }
-                for (let l = 0; l < N; l++) {
-                    if (!isCheck(gridState.WL[w][l])) continue;
-                    for (let s2 = 0; s2 < N; s2++) {
-                        if (s2 === s || !isCheck(gridState.LS[l][s2])) continue;
-                        conflictCells.add(`WS:${w}:${s}`);
-                        conflictCells.add(`WL:${w}:${l}`);
-                        conflictCells.add(`LS:${l}:${s2}`);
-                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${L[l].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`);
-                    }
+            }
+            for (let l = 0; l < N; l++) {
+                if (!isCheck(gridState.WL[w][l])) continue;
+                for (let s2 = 0; s2 < N; s2++) {
+                    if (s2 === s || !isCheck(gridState.LS[l][s2])) continue;
+                    addConflict(
+                        [['WS', w, s], ['WL', w, l], ['LS', l, s2]],
+                        `"${S[s].name}" ถือ "${W[w].name}" ที่ "${L[l].name}" แต่ "${L[l].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`
+                    );
                 }
             }
         }
@@ -3424,22 +3431,19 @@ function checkGridConflicts() {
                 if (!isCheck(gridState.WL[w][l])) continue;
                 for (let s2 = 0; s2 < N; s2++) {
                     if (s2 === s || !isCheck(gridState.WS[w][s2])) continue;
-                    conflictCells.add(`LS:${l}:${s}`);
-                    conflictCells.add(`WL:${w}:${l}`);
-                    conflictCells.add(`WS:${w}:${s2}`);
-                    messages.push(`"${S[s].name}" อยู่ที่ "${L[l].name}" ซึ่งมี "${W[w].name}" อยู่ แต่ "${W[w].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`);
+                    addConflict(
+                        [['LS', l, s], ['WL', w, l], ['WS', w, s2]],
+                        `"${S[s].name}" อยู่ที่ "${L[l].name}" ซึ่งมี "${W[w].name}" แต่ "${W[w].name}" ถูกติ๊ก ✓ คู่กับ "${S[s2].name}"`
+                    );
                 }
             }
         }
     }
 
     // ตรวจสอบการเชื่อมโยง 3 ทางระหว่าง ✓ (2 คู่) กับ ✗ (1 คู่) ที่ขัดแย้งกัน
-    // แจ้งเตือนเฉพาะเมื่อผู้เล่นเพิ่งติ๊ก ✓ ลงไปขัดกับ ✗ ที่มีอยู่เดิม (ไม่เตือนตอนกดคลิกแรกที่เป็น ✗ ก่อนจะกดซ้ำเป็น ✓)
+    // แจ้งเตือนเฉพาะเมื่อผู้เล่นเพิ่งติ๊ก ✓ ลงไปขัดกับ ✗ ที่มีอยู่เดิม
     const lastWasCheck = lastGridAction && isCheck(lastGridAction.val);
     if (lastWasCheck) {
-        const isLastCell = (sub, r, c) =>
-            lastGridAction.sub === sub && lastGridAction.r === r && lastGridAction.c === c;
-
         for (let s = 0; s < N; s++) {
             for (let w = 0; w < N; w++) {
                 for (let l = 0; l < N; l++) {
@@ -3452,36 +3456,49 @@ function checkGridConflicts() {
                     const xLS = isCross(gridState.LS[l][s]);
 
                     if (cWL && cLS && xWS && (isLastCell('WL', w, l) || isLastCell('LS', l, s))) {
-                        conflictCells.add(`WL:${w}:${l}`);
-                        conflictCells.add(`LS:${l}:${s}`);
-                        conflictCells.add(`WS:${w}:${s}`);
-                        messages.push(`"${W[w].name}" อยู่ที่ "${L[l].name}" และ "${S[s].name}" อยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้มี "${W[w].name}"`);
+                        addConflict(
+                            [['WL', w, l], ['LS', l, s], ['WS', w, s]],
+                            `"${S[s].name}" และ "${W[w].name}" ต่างอยู่ที่ "${L[l].name}" แต่ช่อง "${S[s].name}" กับ "${W[w].name}" ถูกกากบาท ✗ ไว้`
+                        );
                     } else if (cWS && cLS && xWL && (isLastCell('WS', w, s) || isLastCell('LS', l, s))) {
-                        conflictCells.add(`WS:${w}:${s}`);
-                        conflictCells.add(`LS:${l}:${s}`);
-                        conflictCells.add(`WL:${w}:${l}`);
-                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                        addConflict(
+                            [['WS', w, s], ['LS', l, s], ['WL', w, l]],
+                            `"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ช่อง "${W[w].name}" กับ "${L[l].name}" ถูกกากบาท ✗ ไว้`
+                        );
                     } else if (cWS && cWL && xLS && (isLastCell('WS', w, s) || isLastCell('WL', w, l))) {
-                        conflictCells.add(`WS:${w}:${s}`);
-                        conflictCells.add(`WL:${w}:${l}`);
-                        conflictCells.add(`LS:${l}:${s}`);
-                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                        addConflict(
+                            [['WS', w, s], ['WL', w, l], ['LS', l, s]],
+                            `"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ช่อง "${S[s].name}" กับ "${L[l].name}" ถูกกากบาท ✗ ไว้`
+                        );
                     }
                 }
             }
         }
     }
-    {
-        const uniq = Array.from(new Set(messages));
-        messages.length = 0;
-        messages.push(...uniq);
-    }
+
+    // ยุบรวมข้อขัดแย้งทั้งหมดให้แสดงเป็นประโยคเดียวที่กระชับและไม่ซ้ำซ้อน
+    const uniqueMap = new Map();
+    conflictDetails.forEach(item => {
+        if (!uniqueMap.has(item.text)) {
+            uniqueMap.set(item.text, item);
+        } else if (item.involvesLast) {
+            uniqueMap.get(item.text).involvesLast = true;
+        }
+    });
+    const uniqueConflicts = Array.from(uniqueMap.values());
+    uniqueConflicts.sort((a, b) => (b.involvesLast ? 1 : 0) - (a.involvesLast ? 1 : 0));
 
     if (warningEl && textEl) {
-        if (messages.length > 0) {
+        if (uniqueConflicts.length > 0) {
             warningEl.classList.remove('hidden');
-            textEl.innerHTML = messages.map(m => `<div>⚠️ <strong>ข้อมูลขัดแย้ง:</strong> ${escapeHTML(m)}</div>`).join('');
-            const sig = messages.join('|');
+            const primaryText = uniqueConflicts[0].text;
+            const extraCount = uniqueConflicts.length - 1;
+            const singleSentence = extraCount > 0
+                ? `${primaryText} (และพบจุดขัดแย้งที่เกี่ยวเนื่องกันอีก ${extraCount} จุดในช่องกรอบแดง)`
+                : primaryText;
+
+            textEl.innerHTML = `<div>⚠️ <strong>ข้อมูลขัดแย้ง:</strong> ${escapeHTML(singleSentence)}</div>`;
+            const sig = uniqueConflicts.map(c => c.text).join('|');
             if (sig !== lastConflictSignature) {
                 lastConflictSignature = sig;
                 playSoundEffect('fail');
