@@ -276,9 +276,9 @@
             <div class="p-4 overflow-y-auto dark-scroll flex-1 space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Gemini API Key <span class="text-rose-400">*</span></label>
-                        <input type="password" id="ai-api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-                        <p class="text-[10px] text-slate-500 mt-0.5">บันทึกในเครื่องของคุณเท่านั้น ไม่ส่งไปเซิร์ฟเวอร์อื่น</p>
+                        <label class="block font-semibold text-slate-300 mb-1">Gemini API Key <span class="text-slate-500 font-normal">(เว้นว่างได้หากใช้ในระบบนี้)</span></label>
+                        <input type="password" id="ai-api-key-input" placeholder="AIzaSy... (หรือเว้นว่างไว้)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <p class="text-[10px] text-slate-500 mt-0.5">เว้นว่างเพื่อใช้ระบบอัตโนมัติ หรือกรอก Key ของคุณเอง</p>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-300 mb-1">ระดับความยากของคดี</label>
@@ -361,10 +361,10 @@
     <!-- ==================== VIEW 1: SINGLE-SCREEN 3-COLUMN WORKSPACE ==================== -->
     <main id="view-play" class="flex-1 lg:min-h-0 max-w-[1600px] w-full mx-auto p-2 sm:p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
 
-        <!-- COLUMN 1 (Left 3 cols): FULL STORY ON TOP + PINNABLE DOSSIER CARDS -->
-        <section class="lg:col-span-3 dossier-panel rounded-xl flex flex-col lg:min-h-0 shadow-lg overflow-hidden">
+        <!-- COLUMN 1: FULL STORY ON TOP + 1x3 / 1x4 / 1x5 PINNABLE DOSSIER CARDS -->
+        <section class="lg:col-span-4 xl:col-span-5 dossier-panel rounded-xl flex flex-col lg:min-h-0 shadow-lg overflow-hidden">
             <!-- Case Header & Full Story Box -->
-            <div class="p-2.5 sm:p-3 border-b border-amber-300/80 bg-amber-100/70 shrink-0 space-y-2">
+            <div class="p-2.5 border-b border-amber-300/80 bg-amber-100/70 shrink-0 space-y-1.5">
                 <div class="flex items-start justify-between gap-1.5">
                     <h2 id="case-title" class="text-sm sm:text-base font-bold text-slate-900 leading-snug">กำลังโหลดคดี...</h2>
                     <span id="puzzle-status-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] font-semibold shrink-0">กำลังสืบสวน</span>
@@ -376,8 +376,8 @@
                 </div>
                 
                 <!-- Full Story Display -->
-                <div class="bg-white/95 border border-amber-300/90 rounded-lg p-2.5 shadow-xs">
-                    <div class="flex items-center justify-between mb-1">
+                <div class="bg-white/95 border border-amber-300/90 rounded-lg p-2 shadow-xs">
+                    <div class="flex items-center justify-between mb-0.5">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 flex items-center space-x-1">
                             <i data-lucide="file-text" class="w-3 h-3"></i>
                             <span>แฟ้มบันทึกเหตุการณ์</span>
@@ -407,39 +407,39 @@
                 </button>
             </div>
 
-            <!-- Category Lists (Responsive Grid on Mobile/Tablet + Vertical Stack on Desktop) -->
-            <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-2.5 space-y-3">
-                <div id="section-suspects" class="space-y-1.5">
+            <!-- Category Lists (1x3 / 1x4 / 1x5 Single-Row Multi-Column Cards on Mobile & Desktop) -->
+            <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-2 space-y-2">
+                <div id="section-suspects" class="space-y-1">
                     <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-rose-900 px-0.5">
                         <span class="flex items-center space-x-1"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>ผู้ต้องสงสัย</span></span>
                         <span id="desk-count-suspects" class="bg-rose-200 text-rose-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="suspects-list" class="py-0.5 lg:block"></div>
+                    <div id="suspects-list" class="pt-1 pb-0.5 lg:block"></div>
                 </div>
 
-                <div id="section-locations" class="space-y-1.5">
+                <div id="section-locations" class="space-y-1">
                     <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-emerald-900 px-0.5 pt-1 border-t border-amber-300/60">
                         <span class="flex items-center space-x-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>สถานที่</span></span>
                         <span id="desk-count-locations" class="bg-emerald-200 text-emerald-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="locations-list" class="py-0.5 hidden lg:block"></div>
+                    <div id="locations-list" class="pt-1 pb-0.5 hidden lg:block"></div>
                 </div>
 
-                <div id="section-weapons" class="space-y-1.5">
+                <div id="section-weapons" class="space-y-1">
                     <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-amber-950 px-0.5 pt-1 border-t border-amber-300/60">
                         <span class="flex items-center space-x-1"><i data-lucide="sword" class="w-3.5 h-3.5"></i><span>อาวุธ</span></span>
                         <span id="desk-count-weapons" class="bg-amber-200 text-amber-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="weapons-list" class="py-0.5 hidden lg:block"></div>
+                    <div id="weapons-list" class="pt-1 pb-0.5 hidden lg:block"></div>
                 </div>
             </div>
         </section>
 
-        <!-- COLUMN 2 (Center 6 cols): CLUES + WITNESS STATEMENTS + LOGIC GRID -->
-        <section class="lg:col-span-6 flex flex-col lg:min-h-0 gap-2">
+        <!-- COLUMN 2: CLUES + WITNESS STATEMENTS + LOGIC GRID -->
+        <section class="lg:col-span-5 xl:col-span-5 flex flex-col lg:min-h-0 gap-2">
 
             <!-- Top Half: Clues & Witness Statements -->
-            <div class="dossier-panel rounded-xl p-2.5 flex flex-col lg:max-h-[42%] lg:min-h-[150px] shadow-lg overflow-hidden shrink-0">
+            <div class="dossier-panel rounded-xl p-2.5 flex flex-col lg:max-h-[32%] xl:max-h-[34%] lg:min-h-[120px] shadow-lg overflow-hidden shrink-0">
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5 shrink-0">
                     <div class="flex items-center space-x-1.5">
                         <i data-lucide="scroll-text" class="w-4 h-4 text-amber-800"></i>
@@ -488,7 +488,7 @@
                     </div>
                     <div class="flex items-center space-x-1.5">
                         <label class="flex items-center space-x-1 text-[11px] text-slate-700 cursor-pointer bg-white px-2 py-0.5 rounded border border-slate-300 hover:bg-slate-50" title="เติม ✗ ในช่องที่เหลืออัตโนมัติเมื่อติ๊ก ✓">
-                            <input type="checkbox" id="auto-cross-toggle" checked class="rounded text-amber-600 focus:ring-0 w-3 h-3">
+                            <input type="checkbox" id="auto-cross-toggle" class="rounded text-amber-600 focus:ring-0 w-3 h-3">
                             <span>Auto-✗</span>
                         </label>
                         <button type="button" id="btn-grid-undo" onclick="undoGrid()" disabled class="flex items-center space-x-1 text-[11px] bg-white hover:bg-slate-200 disabled:opacity-40 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-semibold transition" title="ย้อนกลับ 1 ขั้น">
@@ -529,24 +529,24 @@
                     <div id="grid-conflict-text" class="flex-1 leading-snug space-y-0.5"></div>
                 </div>
 
-                <!-- Grid Matrix Container (Horizontal Scroll on Tiny Phones with Sticky Left Column, Full Fit on Tablet/Desktop) -->
-                <div class="flex-1 min-h-0 px-1.5 sm:px-2 py-1.5 flex items-center justify-center">
-                    <div id="logic-grid-wrapper" class="w-full max-w-full overflow-x-auto thin-scroll"></div>
+                <!-- Grid Matrix Container (Full Fit on Mobile, Tablet & Desktop Without Unnecessary Scrollbars) -->
+                <div class="flex-1 min-h-0 px-1.5 sm:px-2 py-1.5 flex flex-col justify-center overflow-hidden">
+                    <div id="logic-grid-wrapper" class="w-full max-w-full overflow-hidden"></div>
                 </div>
             </div>
         </section>
 
-        <!-- COLUMN 3 (Right 3 cols): CHECKED PAIRS SUMMARY + ACCUSATION & SUBMIT -->
-        <section class="lg:col-span-3 flex flex-col lg:min-h-0 gap-2">
+        <!-- COLUMN 3: CHECKED PAIRS SUMMARY + ACCUSATION & SUBMIT -->
+        <section class="lg:col-span-3 xl:col-span-2 flex flex-col lg:min-h-0 gap-2">
             
             <!-- Checked Grid Pairs Summary Card (Fills available height cleanly & scrolls smoothly) -->
             <div id="grid-checked-summary-card" class="bg-white/95 border border-indigo-200 rounded-xl p-2.5 flex flex-col flex-1 min-h-[120px] lg:min-h-0 shadow-lg overflow-hidden">
                 <div class="flex items-center justify-between gap-1.5 pb-1.5 mb-1.5 border-b border-indigo-100 shrink-0">
-                    <div class="text-xs font-bold text-indigo-950 flex items-center space-x-1">
-                        <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-600"></i>
-                        <span>คู่ที่ติ๊ก ✓ ในตาราง</span>
+                    <div class="text-xs font-bold text-indigo-950 flex items-center space-x-1 min-w-0">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                        <span class="truncate">คู่ที่ติ๊ก ✓ ในตาราง</span>
                     </div>
-                    <span id="grid-checked-count-badge" class="bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full text-[10px] font-bold">0</span>
+                    <span id="grid-checked-count-badge" class="bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0">0</span>
                 </div>
                 <div id="grid-checked-summary-list" class="text-[11px] text-slate-600 italic overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 pb-1">
                     ยังไม่มีการติ๊กถูก ✓ ในตาราง
@@ -555,39 +555,39 @@
 
             <!-- Final Accusation & Solution Panel (Compact Bottom Anchor) -->
             <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 flex flex-col shrink-0 shadow-lg space-y-2">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
-                    <div class="flex items-center space-x-1.5">
-                        <i data-lucide="gavel" class="w-4 h-4 text-rose-500"></i>
-                        <h3 class="text-xs sm:text-sm font-bold text-white">สรุปผลและปิดคดี</h3>
+                <div class="flex flex-wrap items-center justify-between gap-1 border-b border-slate-800 pb-1.5">
+                    <div class="flex items-center space-x-1 min-w-0">
+                        <i data-lucide="gavel" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                        <h3 class="text-xs font-bold text-white truncate">สรุปผลและปิดคดี</h3>
                     </div>
-                    <button type="button" onclick="openSolutionModal()" class="flex items-center space-x-1 bg-rose-950/90 hover:bg-rose-800 border border-rose-500/60 text-rose-200 hover:text-white px-2 py-0.5 rounded-lg text-[10px] font-bold transition shadow-xs" title="ดูเฉลยและวิธีวิเคราะห์เบาะแสทีละข้อ">
+                    <button type="button" onclick="openSolutionModal()" class="flex items-center space-x-1 bg-rose-950/90 hover:bg-rose-800 border border-rose-500/60 text-rose-200 hover:text-white px-2 py-0.5 rounded-lg text-[10px] font-bold transition shadow-xs shrink-0" title="ดูเฉลยและวิธีวิเคราะห์เบาะแสทีละข้อ">
                         <i data-lucide="help-circle" class="w-3 h-3 text-rose-400"></i>
                         <span>ปิดคดีไม่ลง</span>
                     </button>
                 </div>
 
                 <!-- Live Selected Accusation Pill Box -->
-                <div id="live-accusation-summary" class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-1.5">
-                    <span class="text-slate-400 shrink-0 font-semibold">ข้อสันนิษฐาน:</span>
+                <div id="live-accusation-summary" class="bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1.5 text-[11px] flex items-center justify-between gap-1">
+                    <span class="text-slate-400 shrink-0 font-semibold">เลือกแล้ว:</span>
                     <div id="live-accusation-text" class="text-slate-400 italic truncate">ยังไม่ได้เลือกคำตอบ</div>
                 </div>
 
                 <div class="space-y-1.5">
                     <div>
                         <label class="block text-[11px] font-semibold text-rose-400 mb-0.5">1. ใครคือฆาตกรตัวจริง?</label>
-                        <select id="ans-suspect" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500">
+                        <select id="ans-suspect" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500">
                             <option value="">-- เลือกฆาตกร --</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-amber-400 mb-0.5">2. อาวุธที่ใช้ก่อเหตุคืออะไร?</label>
-                        <select id="ans-weapon" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <select id="ans-weapon" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
                             <option value="">-- เลือกอาวุธ --</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-emerald-400 mb-0.5">3. สถานที่เกิดเหตุคือที่ใด?</label>
-                        <select id="ans-location" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <select id="ans-location" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
                             <option value="">-- เลือกสถานที่เกิดเหตุ --</option>
                         </select>
                     </div>
@@ -623,10 +623,6 @@
                 <button type="button" onclick="openPuzzleForm()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow">
                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     <span>สร้างคดีเอง</span>
-                </button>
-                <button type="button" onclick="exportPuzzlesJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-medium flex items-center space-x-1.5">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Export JSON</span>
                 </button>
                 <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-medium flex items-center space-x-1.5 cursor-pointer">
                     <i data-lucide="upload" class="w-3.5 h-3.5"></i>
