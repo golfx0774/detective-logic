@@ -1,8 +1,8 @@
 // ==================== 200 COMPLETELY UNIQUE & PROGRESSIVE LOGIC PUZZLES ====================
 // Cases 1-50: Easy (3x3), 51-100: Medium (4x4), 101-150: Hard (5x5), 151-200: Extreme (5x5 + Liar)
-// Every 5 cases within each difficulty escalates logical complexity (subTier 0..9)
+// Every 10 cases within each difficulty escalates logical complexity (stepTier 1..10, block every 10 cases)
 // Every suspect, weapon, location, and story across all 200 cases is unique and non-repeating!
-// Card descriptions include ONLY the attributes needed to solve the clues & statements!
+// Card descriptions include ONLY the attributes needed to solve the clues, statements & hints!
 
 const HANDCRAFTED_NEW_CASES = [
     {
@@ -32,7 +32,7 @@ const HANDCRAFTED_NEW_CASES = [
             "เค้กวันเกิดหายไปจาก \"ห้องครัวใหญ่\" (จุดเกิดเหตุ)"
         ],
         hints: [
-            "เมื่อจับคู่พ่อบ้านสมชายกับคุณหนูเมษาเรียบร้อยแล้ว ช่องที่เหลือใน \"ห้องครัวใหญ่\" ก็คือคนร้าย"
+            "เบาะแสเพิ่มเติม: เชฟต้นกล้า ถือ \"ส้อมเงินขนมหวาน\""
         ],
         solution: { suspectIndex: 0, weaponIndex: 0, locationIndex: 0 }
     },
@@ -65,7 +65,7 @@ const HANDCRAFTED_NEW_CASES = [
             "พบศพของเหยื่ออยู่ภายใน \"ห้องนิรภัยใต้ดิน\" (จุดเกิดเหตุ)"
         ],
         hints: [
-            "ไม่พบร่องรอยของอาวุธที่ถักจากเส้นลวดสเตนเลส ในห้องที่มีประตูเหล็กหนาหนัก"
+            "เบาะแสเพิ่มเติม: \"สายคล้องบัตรโลหะถัก\" อยู่ใน \"เวทีแสดงสินค้าหลัก\""
         ],
         solution: { suspectIndex: 0, weaponIndex: 0, locationIndex: 0 }
     }
@@ -558,7 +558,6 @@ function generateAll200NewPuzzles() {
         return copy.slice(0, k);
     }
 
-    // Build K unique suspects for this case (guaranteed to always return exactly K distinct suspects)
     function allocateUniqueSuspects(k, caseNum) {
         const result = [];
         const usedAges = new Set();
@@ -629,7 +628,6 @@ function generateAll200NewPuzzles() {
         return result;
     }
 
-    // Build K unique locations for this case (guaranteed to always return exactly K distinct locations)
     function allocateUniqueLocations(world, k) {
         const result = [];
         const baseRooms = pickDistinct(world.rooms, world.rooms.length);
@@ -671,7 +669,6 @@ function generateAll200NewPuzzles() {
         return result;
     }
 
-    // Build K unique weapons for this case (guaranteed to always return exactly K distinct weapons)
     function allocateUniqueWeapons(k) {
         const result = [];
         const usedMaterials = new Set();
@@ -841,9 +838,14 @@ function generateAll200NewPuzzles() {
             tierOffset = 151;
         }
 
-        // Progressive 5-case sub-tier (0..9 within every difficulty level)
-        const subTier = Math.floor((caseNum - tierOffset) / 5); // 0 to 9
-        const stepTier = subTier + 1; // 1 to 10
+        // Progressive 10-case difficulty block within each level:
+        // Block 0 (cases 1-10, 51-60, 101-110, 151-160) -> stepTier 1
+        // Block 1 (cases 11-20, 61-70, 111-120, 161-170) -> stepTier 3
+        // Block 2 (cases 21-30, 71-80, 121-130, 171-180) -> stepTier 5
+        // Block 3 (cases 31-40, 81-90, 131-140, 181-190) -> stepTier 7
+        // Block 4 (cases 41-50, 91-100, 141-150, 191-200) -> stepTier 9 (or 10 at end of level)
+        const tenBlock = Math.floor((caseNum - tierOffset) / 10); // 0..4 (increases every 10 cases)
+        const stepTier = caseNum % 10 === 0 ? 10 : (tenBlock * 2 + 1);
 
         const world = themedWorlds[idx % themedWorlds.length];
         const plotFn = storyPlots[Math.floor(idx / themedWorlds.length) % storyPlots.length];
@@ -861,11 +863,21 @@ function generateAll200NewPuzzles() {
         const chosenL = allocateUniqueLocations(world, N);
         const chosenW = allocateUniqueWeapons(N);
 
-        // Track attribute CATEGORIES referenced anywhere in clues, statements, or hints
-        // so that ALL items in the same category display the exact same attribute types uniformly!
         const usedSuspectAttrTypes = new Set();
         const usedLocationAttrTypes = new Set();
         const usedWeaponAttrTypes = new Set();
+
+        // Track exact pairs stated in clues so hints NEVER duplicate any clue!
+        const statedSuspectWeapon = new Set();
+        const statedSuspectLocation = new Set();
+        const statedWeaponLocation = new Set();
+
+        function markSW(s, w) { statedSuspectWeapon.add(`${s}-${w}`); }
+        function markSL(s, l) { statedSuspectLocation.add(`${s}-${l}`); }
+        function markWL(w, l) { statedWeaponLocation.add(`${w}-${l}`); }
+        function hasSW(s, w) { return statedSuspectWeapon.has(`${s}-${w}`); }
+        function hasSL(s, l) { return statedSuspectLocation.has(`${s}-${l}`); }
+        function hasWL(w, l) { return statedWeaponLocation.has(`${w}-${l}`); }
 
         function refSuspect(sIdx, mode = "name") {
             if (mode === "name") return chosenS[sIdx].name;
@@ -945,26 +957,45 @@ function generateAll200NewPuzzles() {
         let finalStatements = undefined;
         let finalHints = [];
 
+        function buildNonRedundantHint(hintKindSeed) {
+            // Priority 1: A true Suspect-Weapon pair not yet stated in clues
+            const swCandidates = [];
+            const slCandidates = [];
+            const wlCandidates = [];
+
+            for (let s = 0; s < N; s++) {
+                const w = wMap[s];
+                const l = lMap[s];
+                if (!hasSW(s, w)) swCandidates.push({ s, w });
+                if (!hasSL(s, l)) slCandidates.push({ s, l });
+                if (!hasWL(w, l)) wlCandidates.push({ w, l });
+            }
+
+            // Pick among the 3 allowed hint types:
+            // (a) suspect has weapon, (b) suspect is at location, (c) weapon is at location
+            const pools = [
+                swCandidates.map(item => `เบาะแสเพิ่มเติม: ${chosenS[item.s].name} มี ${refWeapon(item.w, "name")}`),
+                slCandidates.map(item => `เบาะแสเพิ่มเติม: ${chosenS[item.s].name} อยู่ที่ ${refLocation(item.l, "name")}`),
+                wlCandidates.map(item => `เบาะแสเพิ่มเติม: ${refWeapon(item.w, "name")} อยู่ที่ ${refLocation(item.l, "name")}`)
+            ];
+
+            for (let offset = 0; offset < 3; offset++) {
+                const pool = pools[(hintKindSeed + offset) % 3];
+                if (pool.length > 0) {
+                    return [pool[hintKindSeed % pool.length]];
+                }
+            }
+
+            // Guaranteed fallback (always one of the 3 allowed types)
+            const sPick = orderedOthers[0] ?? 0;
+            const kind = hintKindSeed % 3;
+            if (kind === 0) return [`เบาะแสเพิ่มเติม: ${chosenS[sPick].name} มี ${refWeapon(wMap[sPick], "name")}`];
+            if (kind === 1) return [`เบาะแสเพิ่มเติม: ${chosenS[sPick].name} อยู่ที่ ${refLocation(lMap[sPick], "name")}`];
+            return [`เบาะแสเพิ่มเติม: ${refWeapon(wMap[sPick], "name")} อยู่ที่ ${refLocation(lMap[sPick], "name")}`];
+        }
+
         if (difficulty !== "extreme") {
             const clueObjs = [];
-
-            // Crime scene clue escalates with subTier
-            if (subTier <= 2) {
-                clueObjs.push({
-                    text: `พบร่างของเหยื่อใน ${refLocation(crimeSceneIdx, "name")} (จุดเกิดเหตุ)`,
-                    check: () => true
-                });
-            } else if (subTier <= 6) {
-                clueObjs.push({
-                    text: `พบร่างของเหยื่อใน${refLocation(crimeSceneIdx, "floor")} (จุดเกิดเหตุ)`,
-                    check: () => true
-                });
-            } else {
-                clueObjs.push({
-                    text: `นิติเวชพบร่องรอยการต่อสู้ใน${refLocation(crimeSceneIdx, "feature")} (จุดเกิดเหตุ)`,
-                    check: () => true
-                });
-            }
 
             if (N === 3) {
                 const sA = orderedOthers[0];
@@ -974,8 +1005,11 @@ function generateAll200NewPuzzles() {
                 const wA = wMap[sA];
                 const lA = lMap[sA];
 
-                if (subTier <= 1) {
-                    // Tier 1-2 (Cases 3-10): Direct anchor + clear exclusions
+                if (tenBlock === 0) {
+                    // Block 1 (Cases 3-10): Direct anchor + explicit exclusions (analytical elimination)
+                    markSW(sB, wB);
+                    markSL(sB, lB);
+                    markWL(wB, lB);
                     clueObjs.push({
                         text: `พยานเห็น ${refSuspect(sB, "name")} เดินถือ ${refWeapon(wB, "name")} อยู่ใน ${refLocation(lB, "name")}`,
                         check: (wm, lm) => wm[sB] === wB && lm[sB] === lB
@@ -985,29 +1019,36 @@ function generateAll200NewPuzzles() {
                         check: (wm, lm) => wm[sA] !== murderWeaponIdx && lm[sA] !== crimeSceneIdx
                     });
                     clueObjs.push({
-                        text: `${refSuspect(killerIdx, "name")} ไม่ได้พก ${refWeapon(wA, "name")} ติดตัว`,
-                        check: (wm) => wm[killerIdx] !== wA
+                        text: `${refSuspect(killerIdx, "name")} ไม่ได้พก ${refWeapon(wA, "name")} ติดตัว และไม่ได้อยู่ใน ${refLocation(lA, "name")}`,
+                        check: (wm, lm) => wm[killerIdx] !== wA && lm[killerIdx] !== lA
                     });
-                } else if (subTier <= 3) {
-                    // Tier 3-4 (Cases 11-20): Transitive 2-step chain + single-attribute references
+                } else if (tenBlock === 1) {
+                    // Block 2 (Cases 11-20): Transitive chain via attributes & crime-scene exclusion
+                    markSW(sB, wB);
+                    markWL(wB, lB);
                     clueObjs.push({
                         text: `${refSuspect(sB, "hand")} ถูกพบขณะพก ${refWeapon(wB, "material")}`,
                         check: (wm) => wm[sB] === wB
                     });
                     clueObjs.push({
-                        text: `พบหลักฐานของ ${refWeapon(wB, "name")} ตกอยู่ใน ${refLocation(lB, "name")}`,
+                        text: `ร่องรอยของ ${refWeapon(wB, "name")} ถูกพบใน ${refLocation(lB, "name")}`,
                         check: (wm, lm) => wm[suspectAtLocation(lm, lB)] === wB
                     });
                     clueObjs.push({
                         text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")} และไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")}`,
                         check: (wm, lm) => lm[sA] !== crimeSceneIdx && wm[sA] !== murderWeaponIdx
                     });
-                } else if (subTier <= 6) {
-                    // Tier 5-7 (Cases 21-35): Either/Or disjunctive clue + comparative age/height + transitive chain
+                    clueObjs.push({
+                        text: `ผู้ต้องสงสัยที่อยู่ใน ${refLocation(lA, "name")} ไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lA)] !== murderWeaponIdx
+                    });
+                } else if (tenBlock === 2) {
+                    // Block 3 (Cases 21-30): Disjunctive (either/or) + comparative age + transitive chain
                     const [olderS, youngerS] = chosenS[sA].age > chosenS[killerIdx].age ? [sA, killerIdx] : [killerIdx, sA];
                     usedSuspectAttrTypes.add("age");
                     const lOlder = lMap[olderS];
                     const wYounger = wMap[youngerS];
+                    markWL(wB, lB);
 
                     clueObjs.push({
                         text: `คนที่อยู่ใน${refLocation(lOlder, "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wYounger, "material")}`,
@@ -1028,8 +1069,9 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sA, "name")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
                         check: (wm, lm) => lm[sA] !== crimeSceneIdx
                     });
-                } else {
-                    // Tier 8-10 (Cases 36-50): 3-way distinctness triangle + comparative height + transitive deductions
+                } else if (tenBlock === 3) {
+                    // Block 4 (Cases 31-40): 3-way distinctness triangle + height comparison + trace deduction
+                    markWL(wA, lA);
                     clueObjs.push({
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
                         check: (wm, lm) => {
@@ -1052,6 +1094,33 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(killerIdx, "eyes")} ไม่ได้ถือ ${refWeapon(wB, "name")}`,
                         check: (wm) => wm[killerIdx] !== wB
                     });
+                } else {
+                    // Block 5 (Cases 41-50): High-order deduction with dual comparatives, disjunctions & 3-way exclusion
+                    markWL(wB, lB);
+                    clueObjs.push({
+                        text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWithWB = suspectWithWeapon(wm, wB);
+                            const sAtCrime = suspectAtLocation(lm, crimeSceneIdx);
+                            return sA !== sWithWB && sA !== sAtCrime && sWithWB !== sAtCrime;
+                        }
+                    });
+                    const [tallerS, shorterS] = chosenS[sB].height > chosenS[sA].height ? [sB, sA] : [sA, sB];
+                    const [olderS, youngerS] = chosenS[killerIdx].age > chosenS[sB].age ? [killerIdx, sB] : [sB, killerIdx];
+                    usedSuspectAttrTypes.add("height");
+                    usedSuspectAttrTypes.add("age");
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน ${refLocation(lMap[tallerS], "name")} ตัวสูงกว่าคนที่ถือ ${refWeapon(wMap[shorterS], "name")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
+                    });
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[olderS])].age > chosenS[suspectWithWeapon(wm, wMap[youngerS])].age
+                    });
+                    clueObjs.push({
+                        text: `พบ${refWeapon(wB, "trace")} อยู่ใน${refLocation(lB, "floor")} และถ้า ${refSuspect(sA, "name")} ไม่อยู่ใน ${refLocation(lA, "name")} ก็ต้องอยู่ใน ${refLocation(lB, "name")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lB)] === wB && (lm[sA] === lA || lm[sA] === lB)
+                    });
                 }
             } else if (N === 4) {
                 const [sA, sB, sC] = orderedOthers;
@@ -1059,8 +1128,13 @@ function generateAll200NewPuzzles() {
                 const wB = wMap[sB], lB = lMap[sB];
                 const wA = wMap[sA], lA = lMap[sA];
 
-                if (subTier <= 2) {
+                if (tenBlock === 0) {
+                    // Block 1 Medium (Cases 51-60): Anchor + indirect holder/location pairing + exclusions
                     usedSuspectAttrTypes.add("hand");
+                    markSW(sC, wC);
+                    markSL(sC, lC);
+                    markWL(wC, lC);
+                    markWL(wB, lB);
                     clueObjs.push({
                         text: `${refSuspect(sC, "name")} (${chosenS[sC].hand}) ถูกพบขณะถือ ${refWeapon(wC, "name")} อยู่ใน${refLocation(lC, "feature")}`,
                         check: (wm, lm) => wm[sC] === wC && lm[sC] === lC
@@ -1080,7 +1154,9 @@ function generateAll200NewPuzzles() {
                         text: `อาวุธ ${refWeapon(wA, "name")} ถูกทิ้งไว้ใน${refLocation(lA, "floor")} และ${refSuspect(sB, "eyes")} ไม่ได้ถืออาวุธชิ้นนี้`,
                         check: (wm, lm) => wm[suspectAtLocation(lm, lA)] === wA && wm[sB] !== wA
                     });
-                } else if (subTier <= 6) {
+                } else if (tenBlock === 1) {
+                    // Block 2 Medium (Cases 61-70): 3-way distinctness + disjunctive location + trace + age comparison
+                    markWL(wC, lC);
                     clueObjs.push({
                         text: `${refSuspect(sC, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
                         check: (wm, lm) => {
@@ -1110,8 +1186,9 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
                         check: (wm, lm) => lm[sA] !== crimeSceneIdx
                     });
-                } else {
-                    // Tier 8-10 Medium (Cases 86-100): Pure attribute chains + 3-way distinctness + double comparatives
+                } else if (tenBlock === 2) {
+                    // Block 3 Medium (Cases 71-80): Height comparison + 3-way distinctness + dual disjunctions
+                    markWL(wB, lB);
                     clueObjs.push({
                         text: `${refSuspect(sA, "eyes")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
                         check: (wm, lm) => {
@@ -1138,6 +1215,72 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sA, "name")} ไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")} และไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
                         check: (wm, lm) => wm[sA] !== murderWeaponIdx && lm[sA] !== crimeSceneIdx
                     });
+                } else if (tenBlock === 3) {
+                    // Block 4 Medium (Cases 81-90): Age + Height comparatives + 2 distinctness triangles + trace
+                    markWL(wA, lA);
+                    clueObjs.push({
+                        text: `${refSuspect(sB, "hair")}, คนที่ถือ${refWeapon(wA, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWA = suspectWithWeapon(wm, wA);
+                            const sCrime = suspectAtLocation(lm, crimeSceneIdx);
+                            return sB !== sWA && sB !== sCrime && sWA !== sCrime;
+                        }
+                    });
+                    const [olderS, youngerS] = chosenS[sA].age > chosenS[killerIdx].age ? [sA, killerIdx] : [killerIdx, sA];
+                    const [tallerS, shorterS] = chosenS[sB].height > chosenS[sC].height ? [sB, sC] : [sC, sB];
+                    usedSuspectAttrTypes.add("age");
+                    usedSuspectAttrTypes.add("height");
+                    clueObjs.push({
+                        text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[olderS])].age > chosenS[suspectWithWeapon(wm, wMap[youngerS])].age
+                    });
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
+                    });
+                    clueObjs.push({
+                        text: `พบ${refWeapon(wA, "trace")} ตกอยู่ใน${refLocation(lA, "floor")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lA)] === wA
+                    });
+                    clueObjs.push({
+                        text: `${refSuspect(sC, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")} และไม่ได้ถือ ${refWeapon(wC, "name")}`,
+                        check: (wm, lm) => lm[sC] !== crimeSceneIdx && wm[sC] !== wC
+                    });
+                } else {
+                    // Block 5 Medium (Cases 91-100): Maximum analytical density (2 distinctness triangles + 2 comparatives + disjunction)
+                    markWL(wC, lC);
+                    clueObjs.push({
+                        text: `${refSuspect(sA, "eyes")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWC = suspectWithWeapon(wm, wC);
+                            const sLB = suspectAtLocation(lm, lB);
+                            return sA !== sWC && sA !== sLB && sWC !== sLB;
+                        }
+                    });
+                    clueObjs.push({
+                        text: `${refSuspect(sC, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWB = suspectWithWeapon(wm, wB);
+                            const sCrime = suspectAtLocation(lm, crimeSceneIdx);
+                            return sC !== sWB && sC !== sCrime && sWB !== sCrime;
+                        }
+                    });
+                    const [tallerS, shorterS] = chosenS[sC].height > chosenS[killerIdx].height ? [sC, killerIdx] : [killerIdx, sC];
+                    const [olderS, youngerS] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
+                    usedSuspectAttrTypes.add("height");
+                    usedSuspectAttrTypes.add("age");
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
+                    });
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[olderS])].age > chosenS[suspectWithWeapon(wm, wMap[youngerS])].age
+                    });
+                    clueObjs.push({
+                        text: `พบ${refWeapon(wC, "trace")} ตกอยู่ใน${refLocation(lC, "floor")} และถ้า ${refSuspect(sB, "name")} ไม่อยู่ใน${refLocation(lB, "floor")} ก็ต้องอยู่ใน${refLocation(lA, "floor")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lC)] === wC && (lm[sB] === lB || lm[sB] === lA)
+                    });
                 }
             } else {
                 // N === 5 (Hard Cases 101-150)
@@ -1147,13 +1290,21 @@ function generateAll200NewPuzzles() {
                 const wB = wMap[sB], lB = lMap[sB];
                 const wA = wMap[sA], lA = lMap[sA];
 
-                if (subTier <= 2) {
+                if (tenBlock === 0) {
+                    // Block 1 Hard (Cases 101-110): Direct anchor + multi-attribute clues + exclusions
+                    markSW(sD, wD);
+                    markSL(sD, lD);
+                    markWL(wD, lD);
+                    markWL(wB, lB);
                     clueObjs.push({
                         text: `${refSuspect(sD, "name")} ถูกบันทึกภาพขณะถือ${refWeapon(wD, "material")} อยู่ใน${refLocation(lD, "feature")}`,
                         check: (wm, lm) => wm[sD] === wD && lm[sD] === lD
                     });
                     usedSuspectAttrTypes.add("eyes");
                     usedSuspectAttrTypes.add("hair");
+                    markSW(sC, wC);
+                    markSL(sC, lC);
+                    markWL(wC, lC);
                     clueObjs.push({
                         text: `ผู้ที่ถือ ${refWeapon(wC, "name")} อยู่ใน${refLocation(lC, "sensory")} โดยคนผู้นี้มี${chosenS[sC].eyes}และ${chosenS[sC].hair}`,
                         check: (wm, lm) => wm[sC] === wC && lm[sC] === lC
@@ -1170,7 +1321,10 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sB, "hair")} ไม่ได้แตะต้อง ${refWeapon(wA, "name")} และไม่เคยเข้าไปใน${refLocation(crimeSceneIdx, "sensory")}`,
                         check: (wm, lm) => wm[sB] !== wA && lm[sB] !== crimeSceneIdx
                     });
-                } else if (subTier <= 6) {
+                } else if (tenBlock === 1) {
+                    // Block 2 Hard (Cases 111-120): 3-way distinctness + disjunction + trace + age comparison + attribute link
+                    markWL(wD, lD);
+                    markSW(sD, wD);
                     clueObjs.push({
                         text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน${refLocation(lD, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
                         check: (wm, lm) => {
@@ -1200,8 +1354,9 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sD, "hair")} ถูกพบเห็นขณะพก ${refWeapon(wD, "name")}`,
                         check: (wm) => wm[sD] === wD
                     });
-                } else {
-                    // Tier 8-10 Hard (Cases 136-150): Multi-hop attribute web + 3-way distinctness + height & age comparatives
+                } else if (tenBlock === 2) {
+                    // Block 3 Hard (Cases 121-130): 3-way distinctness + height + age + trace + disjunctive location
+                    markWL(wC, lC);
                     clueObjs.push({
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
                         check: (wm, lm) => {
@@ -1230,6 +1385,76 @@ function generateAll200NewPuzzles() {
                         text: `${refSuspect(sC, "eyes")} ถ้าไม่ได้อยู่ใน${refLocation(lC, "floor")} ก็ต้องอยู่ใน${refLocation(lA, "floor")}`,
                         check: (wm, lm) => lm[sC] === lC || lm[sC] === lA
                     });
+                } else if (tenBlock === 3) {
+                    // Block 4 Hard (Cases 131-140): Two 3-way distinctness chains + height & age comparatives + trace
+                    markWL(wB, lB);
+                    clueObjs.push({
+                        text: `${refSuspect(sD, "eyes")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน${refLocation(lA, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWB = suspectWithWeapon(wm, wB);
+                            const sLA = suspectAtLocation(lm, lA);
+                            return sD !== sWB && sD !== sLA && sWB !== sLA;
+                        }
+                    });
+                    clueObjs.push({
+                        text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wD, "material")} และคนที่อยู่ใน${refLocation(lC, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWD = suspectWithWeapon(wm, wD);
+                            const sLC = suspectAtLocation(lm, lC);
+                            return sA !== sWD && sA !== sLC && sWD !== sLC;
+                        }
+                    });
+                    const [tallerS, shorterS] = chosenS[sB].height > chosenS[sA].height ? [sB, sA] : [sA, sB];
+                    const [olderS, youngerS] = chosenS[sD].age > chosenS[killerIdx].age ? [sD, killerIdx] : [killerIdx, sD];
+                    usedSuspectAttrTypes.add("height");
+                    usedSuspectAttrTypes.add("age");
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
+                    });
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[olderS])].age > chosenS[suspectWithWeapon(wm, wMap[youngerS])].age
+                    });
+                    clueObjs.push({
+                        text: `พบ${refWeapon(wB, "trace")} ตกอยู่ใน${refLocation(lB, "floor")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lB)] === wB
+                    });
+                } else {
+                    // Block 5 Hard (Cases 141-150): Deep multi-hop constraint web (2 triangles + 2 comparatives + 2 disjunctions)
+                    markWL(wA, lA);
+                    clueObjs.push({
+                        text: `${refSuspect(sB, "eyes")}, คนที่ถือ${refWeapon(wA, "material")} และคนที่อยู่ใน${refLocation(lD, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWA = suspectWithWeapon(wm, wA);
+                            const sLD = suspectAtLocation(lm, lD);
+                            return sB !== sWA && sB !== sLD && sWA !== sLD;
+                        }
+                    });
+                    clueObjs.push({
+                        text: `${refSuspect(sD, "hair")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        check: (wm, lm) => {
+                            const sWC = suspectWithWeapon(wm, wC);
+                            const sLB = suspectAtLocation(lm, lB);
+                            return sD !== sWC && sD !== sLB && sWC !== sLB;
+                        }
+                    });
+                    const [tallerS, shorterS] = chosenS[sC].height > chosenS[sB].height ? [sC, sB] : [sB, sC];
+                    const [olderS, youngerS] = chosenS[killerIdx].age > chosenS[sA].age ? [killerIdx, sA] : [sA, killerIdx];
+                    usedSuspectAttrTypes.add("height");
+                    usedSuspectAttrTypes.add("age");
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
+                    });
+                    clueObjs.push({
+                        text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[olderS])].age > chosenS[suspectWithWeapon(wm, wMap[youngerS])].age
+                    });
+                    clueObjs.push({
+                        text: `พบ${refWeapon(wA, "trace")} ตกอยู่ใน${refLocation(lA, "floor")} และถ้า ${refSuspect(sA, "name")} ไม่อยู่ใน${refLocation(lA, "floor")} ก็ต้องอยู่ใน${refLocation(lB, "floor")}`,
+                        check: (wm, lm) => wm[suspectAtLocation(lm, lA)] === wA && (lm[sA] === lA || lm[sA] === lB)
+                    });
                 }
             }
 
@@ -1244,7 +1469,7 @@ function generateAll200NewPuzzles() {
                         if (wMap[sCheck] !== alt.wm[sCheck]) {
                             const badW = alt.wm[sCheck];
                             clueObjs.push({
-                                text: subTier <= 2
+                                text: tenBlock === 0
                                     ? `พยานยืนยันว่า ${refSuspect(sCheck, "name")} ไม่เคยแตะต้อง ${refWeapon(badW, "name")}`
                                     : `หลักฐานนิติเวชระบุว่า${refSuspect(sCheck, "eyes")} ไม่เคยหยิบจับ${refWeapon(badW, "material")}`,
                                 check: (wm) => wm[sCheck] !== badW
@@ -1255,7 +1480,7 @@ function generateAll200NewPuzzles() {
                         if (lMap[sCheck] !== alt.lm[sCheck]) {
                             const badL = alt.lm[sCheck];
                             clueObjs.push({
-                                text: subTier <= 2
+                                text: tenBlock === 0
                                     ? `กล้องวงจรปิดยืนยันว่า ${refSuspect(sCheck, "name")} ไม่ได้เข้าไปใน ${refLocation(badL, "name")}`
                                     : `พยานยืนยันว่า${refSuspect(sCheck, "hair")} ไม่ได้ย่างกรายเข้าไปใน${refLocation(badL, "floor")}`,
                                 check: (wm, lm) => lm[sCheck] !== badL
@@ -1270,22 +1495,15 @@ function generateAll200NewPuzzles() {
                 }
             }
 
-            const hintTarget = orderedOthers[0];
-            finalHints = [
-                `แฟ้มลับยืนยันว่า${refSuspect(hintTarget, "eyes")} ไม่ได้เฉียดเข้าใกล้${refLocation(crimeSceneIdx, "floor")}`
-            ];
+            finalHints = buildNonRedundantHint(caseNum);
             finalClues = pickDistinct(clueObjs.map(c => c.text), clueObjs.length);
         } else {
-            // EXTREME DIFFICULTY (Cases 151-200): 5x5 + Witness Statements (4 Truthful, 1 Killer Liar) + 5-case progression
+            // EXTREME DIFFICULTY (Cases 151-200): 5x5 + Witness Statements (4 Truthful, 1 Killer Liar) + 10-case escalation
             const [sA, sB, sC, sD] = orderedOthers;
             const clueObjs = [];
 
-            clueObjs.push({
-                text: `นิติเวชพบร่องรอยการต่อสู้ใน${refLocation(crimeSceneIdx, "sensory")} (จุดเกิดเหตุ)`,
-                check: () => true
-            });
-
             const w1 = wMap[sC], l1 = lMap[sC];
+            markWL(w1, l1);
             clueObjs.push({
                 text: `พบ${refWeapon(w1, "trace")} ตกอยู่ใน${refLocation(l1, "floor")}`,
                 check: (wm, lm) => wm[suspectAtLocation(lm, l1)] === w1
@@ -1310,13 +1528,14 @@ function generateAll200NewPuzzles() {
                 check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[sOlder])].age > chosenS[suspectWithWeapon(wm, wMap[sYounger])].age
             });
 
-            if (subTier <= 4) {
+            if (tenBlock <= 1) {
+                markSW(sD, wMap[sD]);
                 clueObjs.push({
                     text: `${refSuspect(sD, "eyes")} ถูกพบเห็นขณะพก${refWeapon(wMap[sD], "material")}`,
                     check: (wm) => wm[sD] === wMap[sD]
                 });
             } else {
-                // Harder sub-tiers (176-200) use 3-way distinctness instead of a direct anchor
+                // Blocks 3-5 (Cases 171-200): 3-way distinctness instead of a direct weapon anchor
                 clueObjs.push({
                     text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
                     check: (wm, lm) => {
@@ -1324,6 +1543,15 @@ function generateAll200NewPuzzles() {
                         const sLB = suspectAtLocation(lm, lMap[sB]);
                         return sA !== sWD && sA !== sLB && sWD !== sLB;
                     }
+                });
+            }
+
+            if (tenBlock >= 2) {
+                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
+                usedSuspectAttrTypes.add("height");
+                clueObjs.push({
+                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                    check: (wm, lm) => chosenS[suspectAtLocation(lm, lMap[tallerS])].height > chosenS[suspectWithWeapon(wm, wMap[shorterS])].height
                 });
             }
 
@@ -1459,13 +1687,9 @@ function generateAll200NewPuzzles() {
                 icon: st.icon,
                 text: st.text
             }));
-            finalHints = [
-                `แฟ้มลับยืนยันว่าคำให้การของ ${chosenS[sD].name} เป็นความจริงทุกประการ สามารถยึดเป็นหลักตั้งต้นในตารางได้ทันที`
-            ];
+            finalHints = buildNonRedundantHint(caseNum + 1);
         }
 
-        // Assemble ONLY the attribute categories actually used in this case's clues/statements/hints,
-        // applied uniformly across EVERY suspect, location, and weapon so the player can compare them!
         const SUSPECT_ATTR_ORDER = ["eyes", "hair", "hand", "age", "height"];
         const LOCATION_ATTR_ORDER = ["floor", "feature", "sensory", "type"];
         const WEAPON_ATTR_ORDER = ["material", "trace", "weight"];
