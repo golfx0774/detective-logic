@@ -9,11 +9,11 @@
     <!-- Inline SVG Favicon ป้องกัน 404 บน GitHub Pages -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕵️</text></svg>">
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <!-- Google Fonts: Sarabun & Prompt -->
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.79.0/dist/umd/lucide.min.js"></script>
     <!-- Custom Stylesheet -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -81,12 +81,12 @@
                     <button type="button" onclick="navigateCase(1)" class="p-1.5 sm:p-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-lg transition shrink-0" title="คดีถัดไป">
                         <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                     </button>
+                    <button type="button" onclick="pickRandomUnsolved()" class="bg-indigo-600/80 hover:bg-indigo-500 text-white px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition" title="สุ่มคดีที่ยังไม่ผ่าน">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">สุ่ม</span>
+                    </button>
                 </div>
 
-                <button type="button" onclick="pickRandomUnsolved()" class="bg-indigo-600/80 hover:bg-indigo-500 text-white px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition" title="สุ่มคดีที่ยังไม่ผ่าน">
-                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">สุ่ม</span>
-                </button>
             </div>
 
             <!-- Right Status & Utilities -->
@@ -276,9 +276,9 @@
             <div class="p-4 overflow-y-auto dark-scroll flex-1 space-y-3 text-xs">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">Gemini API Key <span class="text-slate-500 font-normal">(เว้นว่างได้หากใช้ในระบบนี้)</span></label>
-                        <input type="password" id="ai-api-key-input" placeholder="AIzaSy... (หรือเว้นว่างไว้)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
-                        <p class="text-[10px] text-slate-500 mt-0.5">เว้นว่างเพื่อใช้ระบบอัตโนมัติ หรือกรอก Key ของคุณเอง</p>
+                        <label class="block font-semibold text-slate-300 mb-1">Gemini API Key <span class="text-rose-300 font-normal">(จำเป็น)</span></label>
+                        <input type="password" id="ai-api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <p class="text-[10px] text-slate-500 mt-0.5">ขอคีย์ฟรีที่ aistudio.google.com • คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-300 mb-1">ระดับความยากของคดี</label>
@@ -439,7 +439,7 @@
         <section class="lg:col-span-5 xl:col-span-5 flex flex-col lg:min-h-0 gap-2">
 
             <!-- Top Half: Clues & Witness Statements -->
-            <div class="dossier-panel rounded-xl p-2.5 flex flex-col lg:max-h-[32%] xl:max-h-[34%] lg:min-h-[120px] shadow-lg overflow-hidden shrink-0">
+            <div class="dossier-panel rounded-xl p-2.5 flex flex-col max-h-[34dvh] sm:max-h-[40dvh] lg:max-h-[32%] xl:max-h-[34%] lg:min-h-[120px] shadow-lg overflow-hidden shrink-0">
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5 shrink-0">
                     <div class="flex items-center space-x-1.5">
                         <i data-lucide="scroll-text" class="w-4 h-4 text-amber-800"></i>

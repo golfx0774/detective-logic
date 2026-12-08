@@ -1,4 +1,43 @@
-/* ... existing code ... */
+/* ==================== BASE ==================== */
+:root { color-scheme: dark; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    font-family: 'Sarabun', 'Prompt', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, button { font-family: 'Prompt', 'Sarabun', system-ui, sans-serif; }
+/* เดสก์ท็อป: ใช้ dvh เพื่อไม่ให้แถบเบราว์เซอร์บนแท็บเล็ตทำให้หน้าล้น */
+@media (min-width: 1024px) {
+    body { height: 100vh !important; height: 100dvh !important; }
+}
+@media (max-width: 1023px) {
+    body { min-height: 100vh; min-height: 100dvh; }
+}
+input, select, textarea { font-size: 16px; }              /* กัน iOS ซูมเองเมื่อแตะช่องกรอก */
+@media (min-width: 640px) { input, select, textarea { font-size: inherit; } }
+button, [role="button"], .grid-cell { touch-action: manipulation; }
+
+/* ==================== DOSSIER (กระดาษแฟ้มคดี) ==================== */
+.dossier-panel {
+    background: #fef3c7;
+    background-image: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    border: 1px solid #d9a441;
+    color: #1e293b;
+}
+.dossier-item { -webkit-user-select: none; user-select: none; }
+
+/* ==================== SCROLLBARS ==================== */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: #b45309 transparent; }
+.thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: #b45309; border-radius: 9999px; }
+.dark-scroll { scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+.dark-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.dark-scroll::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* ==================== RESPONSIVE LOGIC GRID TABLE ==================== */
 .logic-grid-table {
     border-collapse: separate;
@@ -94,4 +133,6 @@
 .logic-grid-table thead tr:nth-child(2) th {
     vertical-align: middle;
 }
-/* ... existing code ... */
+
+/* ตารางวิเคราะห์: กันเมนูกดค้างของมือถือแย่งการกดค้างเพื่อใส่ ? */
+.grid-cell { -webkit-touch-callout: none; }

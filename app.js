@@ -36,8 +36,14 @@ function refreshIcons() {
     }
 }
 
+// รหัสแอดมินเก็บเป็นค่าแฮช SHA-256 (ไม่ใช่ข้อความดิบ) — ยังเป็นการป้องกันฝั่งเบราว์เซอร์เท่านั้น ไม่ใช่ความปลอดภัยระดับเซิร์ฟเวอร์
+// เปลี่ยนรหัส: ใน Console รัน  crypto.subtle.digest('SHA-256', new TextEncoder().encode('murdle-th:รหัสใหม่')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
+const ADMIN_PASS_SHA256 = "803c03376f9946618b0ad902e9df7a68348bc841af9710b879160a713c5012f6";
 async function _verifySecretKey(rawInput) {
-    return rawInput === "230636";
+    if (!(window.crypto && window.crypto.subtle)) return false; // ต้องเปิดผ่าน https หรือ localhost
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('murdle-th:' + rawInput));
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return hex === ADMIN_PASS_SHA256;
 }
 
 function createEmptyMatrix(n) {
@@ -718,12 +724,49 @@ function evaluateNaturalTextPredicate(text, N, S, L, W) {
                 : (wm, lm) => wm[lm.indexOf(l)] === w;
         }
 
+        if (sList.length > 1 && wList.length === 1 && lList.length === 0) {
+            const w = wList[0];
+            return isNeg ? (wm) => !sList.includes(wm.indexOf(w)) : (wm) => sList.includes(wm.indexOf(w));
+        }
+        if (sList.length > 1 && lList.length === 1 && wList.length === 0) {
+            const l = lList[0];
+            return isNeg ? (wm, lm) => !sList.includes(lm.indexOf(l)) : (wm, lm) => sList.includes(lm.indexOf(l));
+        }
+
         return () => true;
     }
 
-    const subClauses = cleanText.split(/\s*(?:และ|โดย)\s*/).filter(Boolean);
+    // ห้ามตัดคำว่า "และ" ที่อยู่ภายในชื่อ/คำอธิบายของตัวละคร สถานที่ หรืออาวุธ (เช่น "เสียงนกและเสียงลม")
+    const protectedSpans = [];
+    [S, L, W].forEach(arr => arr.forEach(e => {
+        [e.name].concat(String(e.desc || '').split('•').map(x => x.trim())).filter(x => x && x.length >= 4).forEach(str => {
+            let i = -1;
+            while ((i = cleanText.indexOf(str, i + 1)) >= 0) protectedSpans.push([i, i + str.length]);
+        });
+    }));
+    const subClauses = [];
+    {
+        const splitRe = /\s*(?:และ|โดย)\s*/g;
+        let last = 0, m;
+        while ((m = splitRe.exec(cleanText))) {
+            const kwPos = m.index + (m[0].length - m[0].trimStart().length);
+            if (protectedSpans.some(([a, b]) => kwPos > a && kwPos < b)) continue;
+            subClauses.push(cleanText.slice(last, m.index));
+            last = m.index + m[0].length;
+        }
+        subClauses.push(cleanText.slice(last));
+    }
+    subClauses.splice(0, subClauses.length, ...subClauses.filter(Boolean));
     if (subClauses.length > 1 && !cleanText.includes("แต่ไม่ได้อยู่ในมือของ") && !cleanText.includes("แต่ไม่ใช่") && !cleanText.includes("ถ้าไม่ได้อยู่ใน") && !cleanText.includes("เป็นคนละคนกันทั้งหมด 3 คน")) {
-        const fns = subClauses.map(evalClause);
+        const subjMatch = subClauses[0].match(/^(.*?)\s*(?:ไม่ได้|ไม่เคย|ไม่พบ|ไม่ใช่|ถือ|พก|อยู่ใน|ถูกพบ)/);
+        const subj = subjMatch ? subjMatch[1].trim() : '';
+        const fns = subClauses.map((c, i) => {
+            // ครึ่งหลังที่ละประธานไว้ เช่น "...ไม่ได้แตะ X และไม่เคยเข้าไปใน Y" ให้เติมประธานจากครึ่งแรก
+            if (i > 0 && subj && matchSuspects(c).length === 0 && /^(ก็)?(ไม่|ยังไม่)/.test(c)) {
+                return evalClause(subj + ' ' + c);
+            }
+            return evalClause(c);
+        });
         return (wm, lm) => fns.every(fn => fn(wm, lm));
     }
     return evalClause(cleanText);
@@ -801,6 +844,62 @@ function resolveFullPuzzleWorld(puzzle) {
         fallbackL[sIdx] = remL[idx];
     });
     return { wm: fallbackW, lm: fallbackL, verified: false };
+}
+
+/**
+ * ตรวจว่าคดีมี "คำตอบเดียว" จริงตามเบาะแส (และคำให้การในระดับยากสุด)
+ * คืนค่า { ok, reason, answers } โดย answers คือคู่ (ฆาตกร, อาวุธ) ที่เป็นไปได้ทั้งหมด
+ */
+function verifyPuzzleUniqueness(puzzle) {
+    try {
+        const N = puzzle.suspects.length;
+        const { suspects: S, locations: L, weapons: W, solution: sol } = puzzle;
+        if (!sol || [sol.suspectIndex, sol.weaponIndex, sol.locationIndex].some(v => !Number.isInteger(v) || v < 0 || v >= N)) {
+            return { ok: false, reason: 'เฉลยไม่ครบหรือดัชนีอยู่นอกช่วง', answers: [] };
+        }
+        const perms = getPermutationsForN(N);
+        const preds = (puzzle.clues || []).map(c => evaluateNaturalTextPredicate(c, N, S, L, W));
+        const hasStatements = Array.isArray(puzzle.statements) && puzzle.statements.length === N;
+        const stmtPreds = hasStatements ? puzzle.statements.map(st => evaluateNaturalTextPredicate(st.text, N, S, L, W)) : [];
+        const answers = new Set();
+        for (const wm of perms) {
+            for (const lm of perms) {
+                const killer = lm.indexOf(sol.locationIndex);
+                if (!preds.every(fn => fn(wm, lm))) continue;
+                if (hasStatements) {
+                    let okStmt = true;
+                    for (let s = 0; s < N; s++) {
+                        const v = stmtPreds[s](wm, lm);
+                        if (s === killer ? v !== false : v !== true) { okStmt = false; break; }
+                    }
+                    if (!okStmt) continue;
+                }
+                answers.add(killer + ':' + wm[killer]);
+            }
+        }
+        const truth = sol.suspectIndex + ':' + sol.weaponIndex;
+        if (answers.size === 0) return { ok: false, reason: 'ไม่มีคำตอบใดสอดคล้องกับเบาะแสทั้งหมด', answers: [] };
+        if (answers.size > 1) return { ok: false, reason: 'เบาะแสยังตอบได้มากกว่า 1 แบบ', answers: [...answers] };
+        if (!answers.has(truth)) return { ok: false, reason: 'เฉลยที่ระบุไม่ตรงกับคำตอบที่เบาะแสบังคับ', answers: [...answers] };
+        return { ok: true, reason: '', answers: [...answers] };
+    } catch (e) {
+        return { ok: false, reason: 'ตรวจไม่ได้: ' + e.message, answers: [] };
+    }
+}
+
+const _verifyCache = new Map();
+function getPuzzleVerification(p) {
+    const key = p.id + '|' + JSON.stringify([p.clues, p.statements, p.solution]);
+    if (!_verifyCache.has(key)) _verifyCache.set(key, verifyPuzzleUniqueness(p));
+    return _verifyCache.get(key);
+}
+// คดีที่เบาะแสตอบได้หลายแบบ: ยอมรับคำตอบใดก็ตามที่สอดคล้องกับเบาะแสทั้งหมด ไม่ตัดสินผู้เล่นว่าผิดทั้งที่ตรรกะถูก
+function isAcceptedAnswer(p, s, w, l) {
+    const sol = p.solution;
+    if (s === sol.suspectIndex && w === sol.weaponIndex && l === sol.locationIndex) return true;
+    const v = getPuzzleVerification(p);
+    return !v.ok && v.answers.length > 1 && v.answers.includes(sol.suspectIndex + ':' + sol.weaponIndex)
+        && l === sol.locationIndex && v.answers.includes(s + ':' + w);
 }
 
 function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCells = [], stepIndex = 0) {
@@ -3431,7 +3530,7 @@ function checkAnswer() {
 
     banner.classList.remove('hidden');
 
-    if (sIdx === sol.suspectIndex && wIdx === sol.weaponIndex && lIdx === sol.locationIndex) {
+    if (isAcceptedAnswer(currentPuzzle, sIdx, wIdx, lIdx)) {
         const killer = currentPuzzle.suspects[sIdx];
         const weapon = currentPuzzle.weapons[wIdx];
         const loc = currentPuzzle.locations[lIdx];
@@ -3453,12 +3552,12 @@ function checkAnswer() {
             <p class="text-[11px] leading-snug">
                 <strong>${escapeHTML(killer.name)}</strong> ใช้ <strong>${escapeHTML(weapon.name)}</strong> ที่ <strong>${escapeHTML(loc.name)}</strong>
             </p>
-            <div class="flex gap-1.5">
-                <button type="button" onclick="navigateCase(1)" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-1.5 rounded transition">
+            <div class="flex flex-col gap-1.5">
+                <button type="button" onclick="navigateCase(1)" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-1.5 rounded transition">
                     คดีถัดไป →
                 </button>
-                <button type="button" onclick="copyFullCaseShareText()" class="px-2.5 bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 text-[11px] font-bold py-1.5 rounded transition" title="คัดลอกโจทย์คดีนี้ไปให้เพื่อนเล่น">
-                    คัดลอกโจทย์
+                <button type="button" onclick="copyVictoryShareText()" class="w-full bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 text-[11px] font-bold py-1.5 rounded transition" title="คัดลอกผลสรุปการไขคดีไปอวดเพื่อน">
+                    📋 คัดลอกผลสรุปอวดเพื่อน
                 </button>
             </div>
         `;
@@ -3532,6 +3631,38 @@ function copyFullCaseShareText() {
 
     copyTextFallback(fullCaseText);
     showToast("คัดลอกเนื้อเรื่อง ตัวละคร สถานที่ อาวุธ และเบาะแสครบชุดแล้ว!", "success");
+}
+
+// คัดลอกผลสรุปหลังไขคดีสำเร็จ เพื่อนำไปอวดเพื่อน (ใช้คำตอบที่ผู้เล่นเลือกจริงในช่องตอบ)
+function copyVictoryShareText() {
+    if (!currentPuzzle) return;
+    const p = currentPuzzle;
+    const pick = (id, list, fallbackIdx) => {
+        const v = parseInt(document.getElementById(id)?.value, 10);
+        return (list[Number.isInteger(v) ? v : fallbackIdx] || list[fallbackIdx] || {}).name || '-';
+    };
+    const killer = pick('ans-suspect', p.suspects, p.solution.suspectIndex);
+    const weapon = pick('ans-weapon', p.weapons, p.solution.weaponIndex);
+    const place = pick('ans-location', p.locations, p.solution.locationIndex);
+    const solvedCount = puzzles.filter(x => solvedCases.has(x.id)).length;
+    const rank = getDetectiveRank(solvedCount);
+
+    const text = [
+        '🕵️‍♂️ นักสืบตรรกะ (Logic Grid Detective)',
+        `✅ ปิดคดี "${p.title}" สำเร็จแล้ว!`,
+        `🔪 ฆาตกร: ${killer}`,
+        `🗡️ อาวุธที่ใช้: ${weapon}`,
+        `📍 สถานที่ก่อเหตุ: ${place}`,
+        `${rank.icon} ยศปัจจุบัน: ${rank.title} (${solvedCount}/${puzzles.length} คดี)`
+    ].join('\n');
+
+    const done = () => showToast("คัดลอกผลสรุปแล้ว! ส่งไปอวดเพื่อนได้เลย 🎉", "success");
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(() => { copyTextFallback(text); done(); });
+    } else {
+        copyTextFallback(text);
+        done();
+    }
 }
 
 function copyTextFallback(text) {
@@ -3656,6 +3787,10 @@ async function generateCaseWithAI() {
         }
     } catch (e) {}
 
+    if (!apiKey) {
+        showToast("ต้องกรอก Gemini API Key ก่อน (ขอฟรีได้ที่ aistudio.google.com)", "warning");
+        return;
+    }
     const N = getDifficultyMeta(diff).size;
     const isExtreme = diff === 'extreme';
     const btn = document.getElementById('btn-run-ai-gen');
@@ -3870,7 +4005,8 @@ ${userSpecsBlock}
 
         closeAIGeneratorModal();
 
-        if (autoSave) {
+        const aiCheck = verifyPuzzleUniqueness(formattedPuzzle);
+        if (autoSave && aiCheck.ok) {
             puzzles.unshift(formattedPuzzle);
             savePuzzlesToStorage();
             updateProgressCounter();
@@ -3880,7 +4016,7 @@ ${userSpecsBlock}
             showToast(`✨ AI สร้างคดี "${formattedPuzzle.title}" สำเร็จแล้ว!`, "success");
         } else {
             openPuzzleForm(null, formattedPuzzle);
-            showToast("AI สร้างร่างคดีสำเร็จ! กรุณาตรวจสอบและกดบันทึก", "info");
+            showToast(aiCheck.ok ? "AI สร้างร่างคดีสำเร็จ! กรุณาตรวจสอบและกดบันทึก" : "คดีที่ AI สร้างยังไม่ผ่านการตรวจ (" + aiCheck.reason + ") จึงไม่บันทึกอัตโนมัติ — แก้เบาะแสแล้วบันทึกเอง หรือสร้างใหม่", aiCheck.ok ? "info" : "warning");
         }
     } catch (err) {
         console.error("AI Generation Error:", err);
