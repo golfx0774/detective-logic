@@ -3367,6 +3367,36 @@ function clearTestInkOnly() {
     showToast(clearedCount > 0 ? `ล้างหมึกทดสีม่วงออก ${clearedCount} ช่องแล้ว` : "ไม่มีช่องหมึกทดสีม่วงในตาราง", "info");
 }
 
+// สถานะการกดค้างเก็บไว้ระดับโมดูล เพราะ renderLogicGrid() สร้าง DOM ใหม่ทุกครั้ง
+// (ถ้าเก็บไว้ใน closure ของแต่ละช่อง ค่าจะหายทันทีหลังกดค้างเสร็จ)
+let gridLongPressTimer = null;
+let gridTouchStartX = 0;
+let gridTouchStartY = 0;
+let gridSuppressClickUntil = 0;   // กัน click ที่ตามมาหลังกดค้าง
+let gridLastTouchAt = 0;          // กัน contextmenu ที่ Android ยิงตามหลังการกดค้าง
+const GRID_LONG_PRESS_MS = 420;
+const GRID_LONG_PRESS_MOVE_TOL = 12; // px ที่นิ้วขยับได้โดยไม่ยกเลิกการกดค้าง
+
+function clearGridLongPressTimer() {
+    if (gridLongPressTimer) {
+        clearTimeout(gridLongPressTimer);
+        gridLongPressTimer = null;
+    }
+}
+
+function toggleGridMaybe(sub, r, c) {
+    pushGridUndoSnapshot();
+    const curr = gridState[sub][r][c];
+    if (isTestInkMode) {
+        gridState[sub][r][c] = (curr === 6) ? 0 : 6;
+    } else {
+        gridState[sub][r][c] = (curr === 3) ? 0 : 3;
+    }
+    if (gridState[sub][r][c] === 3 || gridState[sub][r][c] === 6) playSoundEffect('mark-maybe');
+    renderLogicGrid();
+    saveCurrentCaseProgress();
+}
+
 function attachGridCellListeners() {
     const cells = document.querySelectorAll('#logic-grid-wrapper .grid-cell');
     cells.forEach(cell => {
@@ -3374,14 +3404,9 @@ function attachGridCellListeners() {
         const r = parseInt(cell.dataset.r, 10);
         const c = parseInt(cell.dataset.c, 10);
 
-        let longPressTimer = null;
-        let didLongPress = false;
-		let ignoreNextContextMenu = false;
-
         cell.addEventListener('click', (e) => {
-            if (didLongPress) {
+            if (Date.now() < gridSuppressClickUntil) {
                 e.preventDefault();
-                didLongPress = false;
                 return;
             }
             pushGridUndoSnapshot();
@@ -3418,55 +3443,51 @@ function attachGridCellListeners() {
             saveCurrentCaseProgress();
         });
 
+        // คลิกขวาด้วยเมาส์ (เดสก์ท็อป) -> สลับ ?
+        // บนมือถือ Android เบราว์เซอร์จะยิง contextmenu ตามหลังการกดค้างด้วย
+        // ถ้าไม่กัน มันจะสลับ ? ซ้ำอีกรอบจน ? หายทันที
         cell.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-			if (ignoreNextContextMenu) {
-                ignoreNextContextMenu = false;
-                return;         
-            }
-            pushGridUndoSnapshot();
-            const curr = gridState[sub][r][c];
-            if (isTestInkMode) {
-                gridState[sub][r][c] = (curr === 6) ? 0 : 6;
-            } else {
-                gridState[sub][r][c] = (curr === 3) ? 0 : 3;
-            }
-            if (gridState[sub][r][c] === 3 || gridState[sub][r][c] === 6) playSoundEffect('mark-maybe');
-            renderLogicGrid();
-            saveCurrentCaseProgress();
+            if (Date.now() - gridLastTouchAt < 1200) return; // มาจากการสัมผัส ให้ touch handler จัดการ
+            toggleGridMaybe(sub, r, c);
         });
 
-        cell.addEventListener('touchstart', () => {
-            didLongPress = false;
-			ignoreNextContextMenu = false;
-            longPressTimer = setTimeout(() => {
-                didLongPress = true;
-				ignoreNextContextMenu = true;
-                pushGridUndoSnapshot();
-                const curr = gridState[sub][r][c];
-                if (isTestInkMode) {
-                    gridState[sub][r][c] = (curr === 6) ? 0 : 6;
-                } else {
-                    gridState[sub][r][c] = (curr === 3) ? 0 : 3;
-                }
-                if (gridState[sub][r][c] === 3 || gridState[sub][r][c] === 6) playSoundEffect('mark-maybe');
-                renderLogicGrid();
-                saveCurrentCaseProgress();
-            }, 420);
+        cell.addEventListener('touchstart', (e) => {
+            gridLastTouchAt = Date.now();
+            clearGridLongPressTimer();
+            if (e.touches.length !== 1) return;
+            gridTouchStartX = e.touches[0].clientX;
+            gridTouchStartY = e.touches[0].clientY;
+            gridLongPressTimer = setTimeout(() => {
+                gridLongPressTimer = null;
+                gridSuppressClickUntil = Date.now() + 800; // กัน click ที่จะตามมาตอนยกนิ้ว
+                if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+                toggleGridMaybe(sub, r, c);
+            }, GRID_LONG_PRESS_MS);
         }, { passive: true });
 
-        cell.addEventListener('touchend', () => {
-            if (longPressTimer) {
-                clearTimeout(longPressTimer);
-                longPressTimer = null;
+        cell.addEventListener('touchend', (e) => {
+            gridLastTouchAt = Date.now();
+            clearGridLongPressTimer();
+            // ถ้าเพิ่งกดค้างสำเร็จ ห้ามให้เบราว์เซอร์สร้าง click ตามมา
+            if (Date.now() < gridSuppressClickUntil && e.cancelable) {
+                e.preventDefault();
             }
-        });
+        }, { passive: false });
 
-        cell.addEventListener('touchmove', () => {
-            if (longPressTimer) {
-                clearTimeout(longPressTimer);
-                longPressTimer = null;
+        cell.addEventListener('touchmove', (e) => {
+            if (!gridLongPressTimer) return;
+            const t = e.touches[0];
+            const dx = Math.abs(t.clientX - gridTouchStartX);
+            const dy = Math.abs(t.clientY - gridTouchStartY);
+            // นิ้วสั่นเล็กน้อยเป็นเรื่องปกติ ยกเลิกเฉพาะตอนเลื่อนจริงๆ
+            if (dx > GRID_LONG_PRESS_MOVE_TOL || dy > GRID_LONG_PRESS_MOVE_TOL) {
+                clearGridLongPressTimer();
             }
+        }, { passive: true });
+
+        cell.addEventListener('touchcancel', () => {
+            clearGridLongPressTimer();
         }, { passive: true });
     });
 }
