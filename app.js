@@ -3372,7 +3372,8 @@ function clearTestInkOnly() {
 let gridLongPressTimer = null;
 let gridTouchStartX = 0;
 let gridTouchStartY = 0;
-let gridSuppressClickUntil = 0;   // กัน click ที่ตามมาหลังกดค้าง
+let gridSuppressClickUntil = 0;   // กัน click ที่ตามมาหลังยกนิ้วจากการกดค้าง
+let gridLongPressFired = false;   // กดค้างสำเร็จแล้วและนิ้วยังไม่ยก (ไม่จำกัดเวลา)
 let gridLastTouchAt = 0;          // กัน contextmenu ที่ Android ยิงตามหลังการกดค้าง
 const GRID_LONG_PRESS_MS = 420;
 const GRID_LONG_PRESS_MOVE_TOL = 12; // px ที่นิ้วขยับได้โดยไม่ยกเลิกการกดค้าง
@@ -3448,19 +3449,20 @@ function attachGridCellListeners() {
         // ถ้าไม่กัน มันจะสลับ ? ซ้ำอีกรอบจน ? หายทันที
         cell.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            if (Date.now() - gridLastTouchAt < 1200) return; // มาจากการสัมผัส ให้ touch handler จัดการ
+            if (gridLongPressFired || Date.now() - gridLastTouchAt < 1500) return; // มาจากการสัมผัส ให้ touch handler จัดการ
             toggleGridMaybe(sub, r, c);
         });
 
         cell.addEventListener('touchstart', (e) => {
             gridLastTouchAt = Date.now();
+            gridLongPressFired = false;
             clearGridLongPressTimer();
             if (e.touches.length !== 1) return;
             gridTouchStartX = e.touches[0].clientX;
             gridTouchStartY = e.touches[0].clientY;
             gridLongPressTimer = setTimeout(() => {
                 gridLongPressTimer = null;
-                gridSuppressClickUntil = Date.now() + 800; // กัน click ที่จะตามมาตอนยกนิ้ว
+                gridLongPressFired = true; // คงอยู่จนกว่าจะยกนิ้ว ไม่ว่าจะกดค้างนานแค่ไหน
                 if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
                 toggleGridMaybe(sub, r, c);
             }, GRID_LONG_PRESS_MS);
@@ -3469,9 +3471,11 @@ function attachGridCellListeners() {
         cell.addEventListener('touchend', (e) => {
             gridLastTouchAt = Date.now();
             clearGridLongPressTimer();
-            // ถ้าเพิ่งกดค้างสำเร็จ ห้ามให้เบราว์เซอร์สร้าง click ตามมา
-            if (Date.now() < gridSuppressClickUntil && e.cancelable) {
-                e.preventDefault();
+            // ถ้ากดค้างสำเร็จ ห้ามให้เบราว์เซอร์สร้าง click ตามมาตอนยกนิ้ว
+            if (gridLongPressFired) {
+                gridLongPressFired = false;
+                gridSuppressClickUntil = Date.now() + 600;
+                if (e.cancelable) e.preventDefault();
             }
         }, { passive: false });
 
@@ -3488,6 +3492,10 @@ function attachGridCellListeners() {
 
         cell.addEventListener('touchcancel', () => {
             clearGridLongPressTimer();
+            if (gridLongPressFired) {
+                gridLongPressFired = false;
+                gridSuppressClickUntil = Date.now() + 600;
+            }
         }, { passive: true });
     });
 }
