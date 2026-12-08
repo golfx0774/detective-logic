@@ -28,6 +28,7 @@ let pinnedCards = { suspects: new Set(), locations: new Set(), weapons: new Set(
 let lastJustPinnedKey = null;
 let currentSolutionWalkthroughSteps = [];
 let lastConflictSignature = "";
+let lastGridAction = null;
 let inspectedGridTarget = null;
 
 function refreshIcons() {
@@ -2863,6 +2864,7 @@ function loadPuzzle(puzzleId) {
     resultBanner.classList.add('hidden');
     resultBanner.innerHTML = '';
     lastConflictSignature = "";
+    lastGridAction = null;
     closeGridInspector();
 
     document.getElementById('case-title').textContent = currentPuzzle.title;
@@ -3432,32 +3434,39 @@ function checkGridConflicts() {
     }
 
     // ตรวจสอบการเชื่อมโยง 3 ทางระหว่าง ✓ (2 คู่) กับ ✗ (1 คู่) ที่ขัดแย้งกัน
-    for (let s = 0; s < N; s++) {
-        for (let w = 0; w < N; w++) {
-            for (let l = 0; l < N; l++) {
-                const cWS = isCheck(gridState.WS[w][s]);
-                const cWL = isCheck(gridState.WL[w][l]);
-                const cLS = isCheck(gridState.LS[l][s]);
+    // แจ้งเตือนเฉพาะเมื่อผู้เล่นเพิ่งติ๊ก ✓ ลงไปขัดกับ ✗ ที่มีอยู่เดิม (ไม่เตือนตอนกดคลิกแรกที่เป็น ✗ ก่อนจะกดซ้ำเป็น ✓)
+    const lastWasCheck = lastGridAction && isCheck(lastGridAction.val);
+    if (lastWasCheck) {
+        const isLastCell = (sub, r, c) =>
+            lastGridAction.sub === sub && lastGridAction.r === r && lastGridAction.c === c;
 
-                const xWS = isCross(gridState.WS[w][s]);
-                const xWL = isCross(gridState.WL[w][l]);
-                const xLS = isCross(gridState.LS[l][s]);
+        for (let s = 0; s < N; s++) {
+            for (let w = 0; w < N; w++) {
+                for (let l = 0; l < N; l++) {
+                    const cWS = isCheck(gridState.WS[w][s]);
+                    const cWL = isCheck(gridState.WL[w][l]);
+                    const cLS = isCheck(gridState.LS[l][s]);
 
-                if (cWL && cLS && xWS) {
-                    conflictCells.add(`WL:${w}:${l}`);
-                    conflictCells.add(`LS:${l}:${s}`);
-                    conflictCells.add(`WS:${w}:${s}`);
-                    messages.push(`"${W[w].name}" อยู่ที่ "${L[l].name}" และ "${S[s].name}" อยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้มี "${W[w].name}"`);
-                } else if (cWS && cLS && xWL) {
-                    conflictCells.add(`WS:${w}:${s}`);
-                    conflictCells.add(`LS:${l}:${s}`);
-                    conflictCells.add(`WL:${w}:${l}`);
-                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
-                } else if (cWS && cWL && xLS) {
-                    conflictCells.add(`WS:${w}:${s}`);
-                    conflictCells.add(`WL:${w}:${l}`);
-                    conflictCells.add(`LS:${l}:${s}`);
-                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                    const xWS = isCross(gridState.WS[w][s]);
+                    const xWL = isCross(gridState.WL[w][l]);
+                    const xLS = isCross(gridState.LS[l][s]);
+
+                    if (cWL && cLS && xWS && (isLastCell('WL', w, l) || isLastCell('LS', l, s))) {
+                        conflictCells.add(`WL:${w}:${l}`);
+                        conflictCells.add(`LS:${l}:${s}`);
+                        conflictCells.add(`WS:${w}:${s}`);
+                        messages.push(`"${W[w].name}" อยู่ที่ "${L[l].name}" และ "${S[s].name}" อยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้มี "${W[w].name}"`);
+                    } else if (cWS && cLS && xWL && (isLastCell('WS', w, s) || isLastCell('LS', l, s))) {
+                        conflictCells.add(`WS:${w}:${s}`);
+                        conflictCells.add(`LS:${l}:${s}`);
+                        conflictCells.add(`WL:${w}:${l}`);
+                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                    } else if (cWS && cWL && xLS && (isLastCell('WS', w, s) || isLastCell('WL', w, l))) {
+                        conflictCells.add(`WS:${w}:${s}`);
+                        conflictCells.add(`WL:${w}:${l}`);
+                        conflictCells.add(`LS:${l}:${s}`);
+                        messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                    }
                 }
             }
         }
@@ -3753,6 +3762,7 @@ function attachGridCellListeners() {
             }
 
             gridState[sub][r][c] = next;
+            lastGridAction = { sub, r, c, val: next };
 
             if (next === 1 || next === 4) playSoundEffect('mark-x');
             else if (next === 2 || next === 5) playSoundEffect('mark-check');
@@ -3819,6 +3829,7 @@ function resetGrid() {
         WL: createEmptyMatrix(N),
         LS: createEmptyMatrix(N)
     };
+    lastGridAction = null;
     renderLogicGrid();
     saveCurrentCaseProgress();
     showToast("ล้างตารางวิเคราะห์แล้ว", "info");
