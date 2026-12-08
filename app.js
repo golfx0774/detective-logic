@@ -2712,75 +2712,85 @@ function loadPuzzle(puzzleId) {
                 </div>
                 <div class="stmt-text text-xs leading-snug pl-5 italic">${escapeHTML(st.text)}</div>
             `;
-            let stmtLongPressTimer = null;
-            let stmtLongPressFired = false;   // ค้างอยู่จนกว่าจะเริ่มแตะครั้งถัดไป (ไม่ผูกกับเวลา)
-            let stmtLastTouchAt = 0;
-            let stmtStartX = 0;
-            let stmtStartY = 0;
+            // ===== กดค้างเพื่อใส่/เอา ? (สงสัย) =====
+            // ออกแบบให้มี "จุดเดียว" ที่เปลี่ยนสถานะ ? ได้:
+            //   - นิ้ว/ปากกา: ตัวจับเวลา 420ms เท่านั้น
+            //   - เมาส์: คลิกขวา (contextmenu) เท่านั้น
+            // contextmenu ที่เบราว์เซอร์มือถือยิงตามหลังการกดค้าง "ไม่สลับสถานะซ้ำ" (เดิมเคยสลับซ้ำจน ? กระพริบแล้วหาย)
+            // และ click ที่ตามมาตอนยกนิ้วถูกบล็อกด้วยช่วงเวลา ไม่ใช่ธงที่ถูกรีเซ็ตได้จากหลายทาง
+            const HOLD_MS = 420;
+            const HOLD_MOVE_TOL = 12;
+            let holdTimer = null;
+            let holdFired = false;
+            let suppressClickUntil = 0;
+            let lastPointerType = 'mouse';
+            let holdStartX = 0;
+            let holdStartY = 0;
 
-            const clearStmtTimer = () => {
-                if (stmtLongPressTimer) {
-                    clearTimeout(stmtLongPressTimer);
-                    stmtLongPressTimer = null;
+            const clearHoldTimer = () => {
+                if (holdTimer) {
+                    clearTimeout(holdTimer);
+                    holdTimer = null;
                 }
             };
 
-            // ตัวจับเวลา 420ms หรือ contextmenu ใครมาก่อนก็ทำงาน แต่ทำแค่ครั้งเดียวต่อการกดค้าง
-            const fireStmtLongPress = () => {
-                if (stmtLongPressFired) return;
-                stmtLongPressFired = true;
-                clearStmtTimer();
+            const fireHold = () => {
+                holdTimer = null;
+                if (holdFired) return;
+                holdFired = true;
+                suppressClickUntil = Date.now() + 1000;   // กัน click ที่อาจตามมา (ต่อเวลาอีกครั้งตอนยกนิ้ว)
                 if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
                 toggleStatementSuspectState(li);
             };
 
+            const endPress = () => {
+                clearHoldTimer();
+                if (holdFired) {
+                    // ยกนิ้วแล้ว: click จะมาทันทีหลังจากนี้ ให้บล็อกช่วงสั้น ๆ
+                    suppressClickUntil = Date.now() + 450;
+                    holdFired = false;
+                }
+            };
+
+            li.addEventListener('pointerdown', (e) => {
+                lastPointerType = e.pointerType || 'mouse';
+                holdFired = false;
+                clearHoldTimer();
+                if (lastPointerType === 'mouse') return;      // เมาส์ใช้คลิกขวาแทน
+                if (e.isPrimary === false) return;
+                holdStartX = e.clientX;
+                holdStartY = e.clientY;
+                holdTimer = setTimeout(fireHold, HOLD_MS);
+            });
+
+            li.addEventListener('pointermove', (e) => {
+                if (!holdTimer) return;
+                if (Math.abs(e.clientX - holdStartX) > HOLD_MOVE_TOL || Math.abs(e.clientY - holdStartY) > HOLD_MOVE_TOL) {
+                    clearHoldTimer();
+                }
+            });
+
+            li.addEventListener('pointerup', endPress);
+            li.addEventListener('pointercancel', endPress);
+            li.addEventListener('pointerleave', (e) => {
+                if (e.pointerType !== 'mouse' && !holdFired) clearHoldTimer();
+            });
+
             li.addEventListener('click', (e) => {
-                if (stmtLongPressFired) {
-                    // click ที่เบราว์เซอร์ยิงตามหลังการกดค้าง ไม่ว่าจะช้าแค่ไหน
+                if (Date.now() < suppressClickUntil) {
                     e.preventDefault();
-                    stmtLongPressFired = false;
                     return;
                 }
                 toggleStatementState(li);
             });
 
             li.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                if (Date.now() - stmtLastTouchAt < 1500) {
-                    fireStmtLongPress();            // มาจากนิ้ว = นับเป็นการกดค้าง (ซ้ำจะถูกข้าม)
-                } else {
+                e.preventDefault();                 // กันเมนู/แถบเลือกข้อความของเบราว์เซอร์ทุกกรณี
+                if (lastPointerType === 'mouse') {
                     toggleStatementSuspectState(li); // คลิกขวาด้วยเมาส์
                 }
+                // มาจากนิ้ว: ตัวจับเวลาจัดการไปแล้ว ห้ามสลับซ้ำ
             });
-
-            li.addEventListener('touchstart', (e) => {
-                stmtLastTouchAt = Date.now();
-                stmtLongPressFired = false;
-                clearStmtTimer();
-                if (e.touches.length !== 1) return;
-                stmtStartX = e.touches[0].clientX;
-                stmtStartY = e.touches[0].clientY;
-                stmtLongPressTimer = setTimeout(fireStmtLongPress, 420);
-            }, { passive: true });
-
-            li.addEventListener('touchend', (e) => {
-                stmtLastTouchAt = Date.now();
-                clearStmtTimer();
-                if (stmtLongPressFired && e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
-            }, { passive: false });
-
-            li.addEventListener('touchmove', (e) => {
-                if (!stmtLongPressTimer) return;
-                const t = e.touches[0];
-                if (Math.abs(t.clientX - stmtStartX) > 12 || Math.abs(t.clientY - stmtStartY) > 12) {
-                    clearStmtTimer();
-                }
-            }, { passive: true });
-
-            // touchcancel: เคลียร์แค่ตัวจับเวลา ห้ามรีเซ็ตธงกดค้าง (นิ้วอาจยังค้างอยู่)
-            li.addEventListener('touchcancel', () => {
-                clearStmtTimer();
-            }, { passive: true });
 
             applyStatementCardVisual(li, savedStmtStates[idx] || 0);
             stmtUl.appendChild(li);
@@ -2879,7 +2889,7 @@ function updateLiveAccusationSummary() {
     const lObj = lVal !== '' ? currentPuzzle.locations[parseInt(lVal, 10)] : null;
 
     if (!sObj && !wObj && !lObj) {
-        summaryTextEl.className = 'text-slate-400 italic truncate';
+        summaryTextEl.className = 'text-slate-400 italic min-w-0 break-words text-right';
         summaryTextEl.textContent = 'ยังไม่ได้เลือกคำตอบ';
         return;
     }
@@ -2889,7 +2899,7 @@ function updateLiveAccusationSummary() {
     if (wObj) parts.push(`<span class="text-amber-300 font-semibold">${wObj.icon} ${escapeHTML(wObj.name)}</span>`);
     if (lObj) parts.push(`<span class="text-emerald-300 font-semibold">${lObj.icon} ${escapeHTML(lObj.name)}</span>`);
 
-    summaryTextEl.className = 'text-slate-200 truncate';
+    summaryTextEl.className = 'text-slate-200 min-w-0 break-words text-right leading-snug';
     summaryTextEl.innerHTML = parts.join(' <span class="text-slate-500">•</span> ');
 }
 
@@ -3251,66 +3261,114 @@ function updateCheckedPairsSummary() {
     const S = currentPuzzle.suspects;
     const L = currentPuzzle.locations;
     const W = currentPuzzle.weapons;
-    const pairs = [];
+    const isCheck = (v) => v === 2 || v === 5;
 
-    for (let w = 0; w < N; w++) {
-        for (let s = 0; s < N; s++) {
-            const val = gridState.WS[w][s];
-            if (val === 2 || val === 5) {
-                const isTest = val === 5;
-                pairs.push(`
-                    <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border ${isTest ? 'bg-purple-50 border-purple-200 text-purple-950' : 'bg-emerald-50/90 border-emerald-200 text-slate-800'}">
-                        <span class="truncate font-semibold">${S[s].icon} ${escapeHTML(S[s].name)}</span>
-                        <span class="text-slate-400 shrink-0">↔</span>
-                        <span class="truncate font-semibold">${W[w].icon} ${escapeHTML(W[w].name)}</span>
-                    </div>
-                `);
-            }
+    // 1) รวบรวมทุกคู่ที่ติ๊ก ✓ แล้วเชื่อมเป็นกลุ่ม (union-find)
+    //    ผู้ต้องสงสัย–อาวุธ, ผู้ต้องสงสัย–สถานที่, อาวุธ–สถานที่ ที่เกี่ยวพันกัน จะถูกรวมเป็นประโยคเดียว
+    const parent = {};
+    const find = (x) => {
+        if (parent[x] === undefined) parent[x] = x;
+        while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
         }
+        return x;
+    };
+    const union = (a, b) => { parent[find(a)] = find(b); };
+    const edges = [];   // {a, b, test}
+    let pairCount = 0;
+
+    for (let w = 0; w < N; w++) for (let s = 0; s < N; s++) {
+        const v = gridState.WS[w][s];
+        if (isCheck(v)) { edges.push({ a: `W:${w}`, b: `S:${s}`, test: v === 5 }); union(`W:${w}`, `S:${s}`); pairCount++; }
+    }
+    for (let l = 0; l < N; l++) for (let s = 0; s < N; s++) {
+        const v = gridState.LS[l][s];
+        if (isCheck(v)) { edges.push({ a: `L:${l}`, b: `S:${s}`, test: v === 5 }); union(`L:${l}`, `S:${s}`); pairCount++; }
+    }
+    for (let w = 0; w < N; w++) for (let l = 0; l < N; l++) {
+        const v = gridState.WL[w][l];
+        if (isCheck(v)) { edges.push({ a: `W:${w}`, b: `L:${l}`, test: v === 5 }); union(`W:${w}`, `L:${l}`); pairCount++; }
     }
 
-    for (let l = 0; l < N; l++) {
-        for (let s = 0; s < N; s++) {
-            const val = gridState.LS[l][s];
-            if (val === 2 || val === 5) {
-                const isTest = val === 5;
-                pairs.push(`
-                    <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border ${isTest ? 'bg-purple-50 border-purple-200 text-purple-950' : 'bg-sky-50/90 border-sky-200 text-slate-800'}">
-                        <span class="truncate font-semibold">${S[s].icon} ${escapeHTML(S[s].name)}</span>
-                        <span class="text-slate-400 shrink-0">↔</span>
-                        <span class="truncate font-semibold">${L[l].icon} ${escapeHTML(L[l].name)}</span>
-                    </div>
-                `);
-            }
-        }
-    }
+    const groups = {};
+    edges.forEach(e => {
+        const root = find(e.a);
+        if (!groups[root]) groups[root] = { s: new Set(), w: new Set(), l: new Set(), test: false };
+        [e.a, e.b].forEach(key => {
+            const idx = parseInt(key.slice(2), 10);
+            if (key[0] === 'S') groups[root].s.add(idx);
+            else if (key[0] === 'W') groups[root].w.add(idx);
+            else groups[root].l.add(idx);
+        });
+        if (e.test) groups[root].test = true;
+    });
 
-    for (let w = 0; w < N; w++) {
-        for (let l = 0; l < N; l++) {
-            const val = gridState.WL[w][l];
-            if (val === 2 || val === 5) {
-                const isTest = val === 5;
-                pairs.push(`
-                    <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border ${isTest ? 'bg-purple-50 border-purple-200 text-purple-950' : 'bg-amber-50/90 border-amber-200 text-slate-800'}">
-                        <span class="truncate font-semibold">${W[w].icon} ${escapeHTML(W[w].name)}</span>
-                        <span class="text-slate-400 shrink-0">↔</span>
-                        <span class="truncate font-semibold">${L[l].icon} ${escapeHTML(L[l].name)}</span>
-                    </div>
-                `);
-            }
+    // 2) เรียงลำดับ: กลุ่มที่ครบชุด (คน+อาวุธ+สถานที่) ก่อน แล้วตามลำดับผู้ต้องสงสัย
+    const groupList = Object.values(groups).map(g => ({
+        s: Array.from(g.s).sort((x, y) => x - y),
+        w: Array.from(g.w).sort((x, y) => x - y),
+        l: Array.from(g.l).sort((x, y) => x - y),
+        test: g.test
+    }));
+    const completeness = (g) => (g.s.length ? 1 : 0) + (g.w.length ? 1 : 0) + (g.l.length ? 1 : 0);
+    groupList.sort((x, y) => {
+        const d = completeness(y) - completeness(x);
+        if (d !== 0) return d;
+        const xs = x.s.length ? x.s[0] : 99;
+        const ys = y.s.length ? y.s[0] : 99;
+        return xs - ys;
+    });
+
+    // 3) สร้างประโยคอ่านง่าย: "ผู้ต้องสงสัย ใช้ อาวุธ อยู่ที่ สถานที่"
+    const chip = (obj, cls) => `<span class="font-bold ${cls} whitespace-normal break-words">${obj.icon} ${escapeHTML(obj.name)}</span>`;
+    const joinNames = (idxs, arr, cls) => idxs.map(i => chip(arr[i], cls)).join(' <span class="text-slate-500">และ</span> ');
+    const verb = (t) => `<span class="text-slate-600">${t}</span>`;
+    const missing = (t) => `<span class="block text-[10px] text-slate-500 italic mt-0.5">(${t})</span>`;
+
+    const cards = groupList.map(g => {
+        const hasS = g.s.length > 0, hasW = g.w.length > 0, hasL = g.l.length > 0;
+        const sHtml = hasS ? joinNames(g.s, S, 'text-rose-800') : '';
+        const wHtml = hasW ? joinNames(g.w, W, 'text-amber-800') : '';
+        const lHtml = hasL ? joinNames(g.l, L, 'text-emerald-800') : '';
+        const complete = hasS && hasW && hasL;
+
+        let sentence = '';
+        let note = '';
+        if (hasS) {
+            sentence = sHtml;
+            if (hasW) sentence += ` ${verb('ใช้')} ${wHtml}`;
+            if (hasL) sentence += ` ${verb('อยู่ที่')} ${lHtml}`;
+            if (hasS && hasW && !hasL) note = missing('ยังไม่ทราบสถานที่');
+            if (hasS && hasL && !hasW) note = missing('ยังไม่ทราบอาวุธที่ใช้');
+        } else {
+            sentence = `${wHtml} ${verb('อยู่ที่')} ${lHtml}`;
+            note = missing('ยังไม่ทราบว่าใครเป็นผู้ใช้');
         }
-    }
+
+        const tone = g.test
+            ? 'bg-purple-50 border-purple-300 text-purple-950'
+            : complete
+                ? 'bg-emerald-50 border-emerald-400 text-slate-800'
+                : 'bg-sky-50/90 border-sky-200 text-slate-800';
+        const badge = complete
+            ? `<span class="inline-block mb-0.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold">ครบชุด</span> `
+            : '';
+
+        return `<div class="px-2 py-1.5 rounded-lg border ${tone} leading-snug break-words whitespace-normal" style="overflow-wrap:anywhere;">${badge}${sentence}${note}</div>`;
+    });
 
     if (countBadgeEl) {
-        countBadgeEl.textContent = String(pairs.length);
+        countBadgeEl.textContent = String(pairCount);
     }
 
-    if (pairs.length === 0) {
-        listEl.className = "text-[11px] text-slate-600 italic overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 pb-1";
+    // บนมือถือให้แสดงข้อความเต็มโดยขยายความสูงตามเนื้อหา (เลื่อนในกล่องเมื่อยาวมาก) / เดสก์ท็อปให้เติมความสูงที่เหลือ
+    if (cards.length === 0) {
+        listEl.className = "text-[11px] text-slate-600 italic overflow-y-auto thin-scroll max-h-[45vh] lg:max-h-none lg:flex-1 lg:min-h-0 pr-1 pb-1";
         listEl.innerHTML = 'ยังไม่มีการติ๊กถูก ✓ ในตาราง';
     } else {
-        listEl.className = "text-[11px] not-italic space-y-1.5 overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 pb-1";
-        listEl.innerHTML = pairs.join('');
+        listEl.className = "text-[11px] not-italic space-y-1.5 overflow-y-auto thin-scroll max-h-[45vh] lg:max-h-none lg:flex-1 lg:min-h-0 pr-1 pb-1";
+        listEl.innerHTML = cards.join('');
     }
 }
 
