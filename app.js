@@ -3430,6 +3430,38 @@ function checkGridConflicts() {
             }
         }
     }
+
+    // ตรวจสอบการเชื่อมโยง 3 ทางระหว่าง ✓ (2 คู่) กับ ✗ (1 คู่) ที่ขัดแย้งกัน
+    for (let s = 0; s < N; s++) {
+        for (let w = 0; w < N; w++) {
+            for (let l = 0; l < N; l++) {
+                const cWS = isCheck(gridState.WS[w][s]);
+                const cWL = isCheck(gridState.WL[w][l]);
+                const cLS = isCheck(gridState.LS[l][s]);
+
+                const xWS = isCross(gridState.WS[w][s]);
+                const xWL = isCross(gridState.WL[w][l]);
+                const xLS = isCross(gridState.LS[l][s]);
+
+                if (cWL && cLS && xWS) {
+                    conflictCells.add(`WL:${w}:${l}`);
+                    conflictCells.add(`LS:${l}:${s}`);
+                    conflictCells.add(`WS:${w}:${s}`);
+                    messages.push(`"${W[w].name}" อยู่ที่ "${L[l].name}" และ "${S[s].name}" อยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้มี "${W[w].name}"`);
+                } else if (cWS && cLS && xWL) {
+                    conflictCells.add(`WS:${w}:${s}`);
+                    conflictCells.add(`LS:${l}:${s}`);
+                    conflictCells.add(`WL:${w}:${l}`);
+                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                } else if (cWS && cWL && xLS) {
+                    conflictCells.add(`WS:${w}:${s}`);
+                    conflictCells.add(`WL:${w}:${l}`);
+                    conflictCells.add(`LS:${l}:${s}`);
+                    messages.push(`"${S[s].name}" ถือ "${W[w].name}" ซึ่งอยู่ที่ "${L[l].name}" แต่ "${S[s].name}" ถูกกากบาท ✗ ว่าไม่ได้อยู่ที่ "${L[l].name}"`);
+                }
+            }
+        }
+    }
     {
         const uniq = Array.from(new Set(messages));
         messages.length = 0;
