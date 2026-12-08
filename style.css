@@ -1,0 +1,158 @@
+/* ==================== BASE TYPOGRAPHY & THEME ==================== */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Sarabun', 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #0f172a;
+    color: #f8fafc;
+    margin: 0;
+    padding: 0;
+}
+
+h1, h2, h3, h4, button, select {
+    font-family: 'Prompt', 'Sarabun', sans-serif;
+}
+
+/* ==================== DETECTIVE DOSSIER PARCHMENT PANEL ==================== */
+.dossier-panel {
+    background-color: #fef3c7;
+    background-image: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    color: #1e293b;
+    border: 1px solid #f59e0b;
+}
+
+.dossier-item {
+    border: 1px solid #fde68a;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* ==================== RESPONSIVE LOGIC GRID TABLE (FULL DISPLAY, NO SCROLL) ==================== */
+.logic-grid-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: #ffffff;
+    border: 1px solid #94a3b8;
+    border-radius: 0.5rem;
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+}
+
+.logic-grid-table th,
+.logic-grid-table td {
+    border-right: 1px solid #94a3b8;
+    border-bottom: 1px solid #94a3b8;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.logic-grid-table thead tr:nth-child(2) th {
+    vertical-align: bottom;
+}
+
+.logic-grid-table tr:last-child th,
+.logic-grid-table tr:last-child td {
+    border-bottom: none;
+}
+
+.logic-grid-table tr > *:last-child {
+    border-right: none;
+}
+
+/* เส้นแบ่งหนาแยกหมวดหมู่ระหว่าง ผู้ต้องสงสัย กับ สถานที่ และระหว่าง อาวุธ กับ สถานที่ */
+.logic-grid-table .grid-thick-right {
+    border-right: 2px solid #1e293b !important;
+}
+
+.logic-grid-table .grid-thick-bottom {
+    border-bottom: 2px solid #1e293b !important;
+}
+
+/* คอลัมน์ชื่อรายการด้านซ้าย (ไม่ใช้ sticky เพื่อไม่ให้ซ้อนทับเมื่อไม่มีสกอล) */
+.grid-sticky-col {
+    position: relative;
+}
+
+/* ป้องกันข้อความในหัวตารางขาดหาย และตัดคำขึ้นบรรทัดใหม่อย่างกะทัดรัด */
+.grid-header-label {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    line-height: 1.08;
+    hyphens: auto;
+}
+
+/* ==================== DYNAMIC LOGIC GRID CELLS ==================== */
+.grid-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    font-weight: bold;
+}
+
+.grid-cell:hover {
+    background-color: #f1f5f9;
+}
+
+/* ไฮไลต์ช่องที่ติ๊กถูกขัดแย้งกันในตาราง */
+.grid-cell-conflict {
+    box-shadow: inset 0 0 0 2px #e11d48 !important;
+    background-color: rgba(254, 205, 211, 0.85) !important;
+}
+
+/* ==================== CUSTOM THIN SCROLLBARS ==================== */
+.thin-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.15);
+    border-radius: 9999px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.45);
+    border-radius: 9999px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(71, 85, 105, 0.7);
+}
+
+.dark-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.dark-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 9999px;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.65);
+    border-radius: 9999px;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.8);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
