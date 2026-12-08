@@ -3376,6 +3376,7 @@ function attachGridCellListeners() {
 
         let longPressTimer = null;
         let didLongPress = false;
+		let ignoreNextContextMenu = false;
 
         cell.addEventListener('click', (e) => {
             if (didLongPress) {
@@ -3419,6 +3420,10 @@ function attachGridCellListeners() {
 
         cell.addEventListener('contextmenu', (e) => {
             e.preventDefault();
+			if (ignoreNextContextMenu) {
+                ignoreNextContextMenu = false;
+                return;         
+            }
             pushGridUndoSnapshot();
             const curr = gridState[sub][r][c];
             if (isTestInkMode) {
@@ -3433,8 +3438,10 @@ function attachGridCellListeners() {
 
         cell.addEventListener('touchstart', () => {
             didLongPress = false;
+			ignoreNextContextMenu = false;
             longPressTimer = setTimeout(() => {
                 didLongPress = true;
+				ignoreNextContextMenu = true;
                 pushGridUndoSnapshot();
                 const curr = gridState[sub][r][c];
                 if (isTestInkMode) {
