@@ -3368,9 +3368,6 @@ function checkGridConflicts() {
                 checks.forEach(c => conflictCells.add(`${subName}:${r}:${c}`));
                 const names = checks.map(c => `"${colItems[c].name}"`).join(' และ ');
                 messages.push(`${rowGroupLabel} "${rowItems[r].name}" ถูกติ๊ก ✓ คู่กับ ${colGroupLabel}พร้อมกัน (${names}) — แต่ละรายการจับคู่ได้เพียง 1 อย่างเท่านั้น`);
-            } else if (crossCount === N) {
-                for (let c = 0; c < N; c++) conflictCells.add(`${subName}:${r}:${c}`);
-                messages.push(`${rowGroupLabel} "${rowItems[r].name}" ถูกกากบาท ✗ ออกทุกช่องในหมวด${colGroupLabel} — ต้องเหลือคู่ที่ถูกต้องอย่างน้อย 1 ช่อง`);
             }
         }
         for (let c = 0; c < N; c++) {
@@ -3384,9 +3381,6 @@ function checkGridConflicts() {
                 checks.forEach(r => conflictCells.add(`${subName}:${r}:${c}`));
                 const names = checks.map(r => `"${rowItems[r].name}"`).join(' และ ');
                 messages.push(`${colGroupLabel} "${colItems[c].name}" ถูกติ๊ก ✓ คู่กับ ${rowGroupLabel}พร้อมกัน (${names}) — แต่ละรายการจับคู่ได้เพียง 1 อย่างเท่านั้น`);
-            } else if (crossCount === N) {
-                for (let r = 0; r < N; r++) conflictCells.add(`${subName}:${r}:${c}`);
-                messages.push(`${colGroupLabel} "${colItems[c].name}" ถูกกากบาท ✗ ออกทุกช่องในหมวด${rowGroupLabel} — ต้องเหลือคู่ที่ถูกต้องอย่างน้อย 1 ช่อง`);
             }
         }
     }
