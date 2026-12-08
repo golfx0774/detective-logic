@@ -540,7 +540,7 @@ function closeStatsModal() {
     modal.classList.remove('flex');
 }
 
-// ==================== FULL CASE SOLVER & SOLUTION WALKTHROUGH MODAL ====================
+// ==================== FULL CASE SOLVER & VISUAL SOLUTION WALKTHROUGH MODAL ====================
 function evaluateNaturalTextPredicate(text, N, S, L, W) {
     const cleanText = String(text || "").trim();
     const quotedParts = Array.from(cleanText.matchAll(/"([^"]+)"/g)).map(m => m[1]);
@@ -736,7 +736,7 @@ function evaluateNaturalTextPredicate(text, N, S, L, W) {
         return () => true;
     }
 
-    // ห้ามตัดคำว่า "และ" ที่อยู่ภายในชื่อ/คำอธิบายของตัวละคร สถานที่ หรืออาวุธ (เช่น "เสียงนกและเสียงลม")
+    // ห้ามตัดคำว่า "และ" ที่อยู่ภายในชื่อ/คำอธิบายของตัวละคร สถานที่ หรืออาวุธ
     const protectedSpans = [];
     [S, L, W].forEach(arr => arr.forEach(e => {
         [e.name].concat(String(e.desc || '').split('•').map(x => x.trim())).filter(x => x && x.length >= 4).forEach(str => {
@@ -761,7 +761,6 @@ function evaluateNaturalTextPredicate(text, N, S, L, W) {
         const subjMatch = subClauses[0].match(/^(.*?)\s*(?:ไม่ได้|ไม่เคย|ไม่พบ|ไม่ใช่|ถือ|พก|อยู่ใน|ถูกพบ)/);
         const subj = subjMatch ? subjMatch[1].trim() : '';
         const fns = subClauses.map((c, i) => {
-            // ครึ่งหลังที่ละประธานไว้ เช่น "...ไม่ได้แตะ X และไม่เคยเข้าไปใน Y" ให้เติมประธานจากครึ่งแรก
             if (i > 0 && subj && matchSuspects(c).length === 0 && /^(ก็)?(ไม่|ยังไม่)/.test(c)) {
                 return evalClause(subj + ' ' + c);
             }
@@ -846,10 +845,6 @@ function resolveFullPuzzleWorld(puzzle) {
     return { wm: fallbackW, lm: fallbackL, verified: false };
 }
 
-/**
- * ตรวจว่าคดีมี "คำตอบเดียว" จริงตามเบาะแส (และคำให้การในระดับยากสุด)
- * คืนค่า { ok, reason, answers } โดย answers คือคู่ (ฆาตกร, อาวุธ) ที่เป็นไปได้ทั้งหมด
- */
 function verifyPuzzleUniqueness(puzzle) {
     try {
         const N = puzzle.suspects.length;
@@ -893,7 +888,7 @@ function getPuzzleVerification(p) {
     if (!_verifyCache.has(key)) _verifyCache.set(key, verifyPuzzleUniqueness(p));
     return _verifyCache.get(key);
 }
-// คดีที่เบาะแสตอบได้หลายแบบ: ยอมรับคำตอบใดก็ตามที่สอดคล้องกับเบาะแสทั้งหมด ไม่ตัดสินผู้เล่นว่าผิดทั้งที่ตรรกะถูก
+
 function isAcceptedAnswer(p, s, w, l) {
     const sol = p.solution;
     if (s === sol.suspectIndex && w === sol.weaponIndex && l === sol.locationIndex) return true;
@@ -902,14 +897,62 @@ function isAcceptedAnswer(p, s, w, l) {
         && l === sol.locationIndex && v.answers.includes(s + ':' + w);
 }
 
-function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCells = [], stepIndex = 0) {
+/**
+ * สร้างแผนภาพ visual ประกอบการเฉลยในแต่ละขั้นตอน (Visual Deduction Diagram)
+ * แสดงทั้งการ์ดความสัมพันธ์ที่เกิดขึ้นในขั้นนี้ และตารางจำลองแบบอ่านง่าย
+ */
+function renderStepVisualIllustration(puzzle, step, stepIndex) {
     const N = puzzle.suspects.length;
     const S = puzzle.suspects;
     const L = puzzle.locations;
     const W = puzzle.weapons;
+    const { snapshotWS: gridWS, snapshotWL: gridWL, snapshotLS: gridLS, highlightCells = [], visualNodes = [] } = step;
 
     const hlSet = new Set(highlightCells.map(h => `${h.sub}:${h.r}:${h.c}`));
 
+    // 1. สร้างแผนภาพการ์ดความสัมพันธ์ (Visual Action Cards)
+    let actionDiagramHTML = '';
+    if (visualNodes.length > 0) {
+        const cards = visualNodes.map(node => {
+            const isMatch = node.type === 'check';
+            const isScene = node.type === 'scene';
+            const cardStyle = isScene
+                ? 'bg-amber-950/70 border-amber-500/60 text-amber-100'
+                : isMatch
+                    ? 'bg-emerald-950/70 border-emerald-500/60 text-emerald-100'
+                    : 'bg-rose-950/60 border-rose-500/50 text-rose-100';
+            const symbolBadge = isScene
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px]">📍 จุดเกิดเหตุ</span>`
+                : isMatch
+                    ? `<span class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 shadow">✓</span>`
+                    : `<span class="w-6 h-6 rounded-full bg-rose-500 text-white font-black text-xs flex items-center justify-center shrink-0 shadow">✗</span>`;
+
+            return `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border ${cardStyle}">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-base shrink-0">${node.leftIcon}</span>
+                        <span class="text-[11px] font-bold truncate">${escapeHTML(node.leftName)}</span>
+                    </div>
+                    <div class="flex flex-col items-center shrink-0">
+                        ${symbolBadge}
+                        <span class="text-[9px] opacity-80 mt-0.5">${escapeHTML(node.relationLabel)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 min-w-0 justify-end">
+                        <span class="text-[11px] font-bold truncate">${escapeHTML(node.rightName)}</span>
+                        <span class="text-base shrink-0">${node.rightIcon}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        actionDiagramHTML = `
+            <div class="grid grid-cols-1 ${visualNodes.length > 1 ? 'sm:grid-cols-2' : ''} gap-1.5 my-2">
+                ${cards}
+            </div>
+        `;
+    }
+
+    // 2. ตารางจำลองหลังอัปเดตในขั้นนี้ (Mini Logic Grid)
     const labelColPct = N === 3 ? 25 : N === 4 ? 23 : 21;
     const dataColPct = (100 - labelColPct) / (N * 2);
     let colgroupHTML = `<colgroup><col style="width: ${labelColPct}%;">`;
@@ -919,7 +962,7 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
     function cellHTML(sub, r, c, val, extraBorder = '') {
         const isNew = hlSet.has(`${sub}:${r}:${c}`);
         if (val === 2) {
-            return `<td class="h-6 sm:h-7 border border-slate-400 ${extraBorder} text-center font-extrabold text-[11px] sm:text-xs ${isNew ? 'bg-emerald-300 text-emerald-950 ring-2 ring-inset ring-emerald-600' : 'bg-emerald-100 text-emerald-700'}">✓</td>`;
+            return `<td class="h-6 sm:h-7 border border-slate-400 ${extraBorder} text-center font-extrabold text-[11px] sm:text-xs ${isNew ? 'bg-emerald-300 text-emerald-950 ring-2 ring-inset ring-emerald-600 animate-pulse' : 'bg-emerald-100 text-emerald-700'}">✓</td>`;
         }
         if (val === 1) {
             return `<td class="h-6 sm:h-7 border border-slate-400 ${extraBorder} text-center font-bold text-[10px] sm:text-[11px] ${isNew ? 'bg-rose-300 text-rose-950 ring-2 ring-inset ring-rose-600' : 'bg-rose-50/90 text-rose-600'}">✗</td>`;
@@ -927,13 +970,13 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
         return `<td class="h-6 sm:h-7 border border-slate-400 ${extraBorder} text-center text-[10px] text-slate-300 bg-white">·</td>`;
     }
 
-    let html = `<div class="mt-2 pt-2 border-t border-slate-700/80">
+    let gridHTML = `<div class="mt-2 pt-2 border-t border-slate-700/80">
         <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
             <div class="text-[10px] font-bold text-indigo-300 flex items-center gap-1 flex-wrap">
-                <span>📊 ตารางหลังอัปเดตขั้นที่ ${stepIndex + 1}</span>
-                <span class="text-slate-400 font-normal">(ช่องมีกรอบสีคือช่องที่เพิ่งลงเพิ่ม)</span>
+                <span>🖼️ ภาพจำลองตารางหลังจบขั้นที่ ${stepIndex + 1}</span>
+                <span class="text-slate-400 font-normal">(ช่องมีกรอบเข้ม = ช่องที่เพิ่งเปลี่ยนในขั้นนี้)</span>
             </div>
-            <button type="button" onclick="applyWalkthroughStepToGrid(${stepIndex})" class="px-2 py-0.5 rounded bg-indigo-600/80 hover:bg-indigo-500 text-white text-[10px] font-bold transition shadow-xs">
+            <button type="button" onclick="applyWalkthroughStepToGrid(${stepIndex})" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition shadow-xs">
                 + นำผลถึงขั้นนี้ใส่ตาราง
             </button>
         </div>
@@ -957,7 +1000,7 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
 
     for (let w = 0; w < N; w++) {
         const rowBottom = w === N - 1 ? 'border-b-2 border-b-slate-700' : '';
-        html += `<tr class="${rowBottom}">
+        gridHTML += `<tr class="${rowBottom}">
             <th class="bg-amber-50 border border-slate-400 border-r-2 border-r-slate-700 ${rowBottom} px-1 py-0.5 text-left font-bold text-amber-950 overflow-hidden" title="${escapeAttr(W[w].name)}">
                 <div class="flex items-center gap-0.5 min-w-0 overflow-hidden">
                     <span class="shrink-0">${W[w].icon}</span>
@@ -966,16 +1009,16 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
             </th>`;
         for (let s = 0; s < N; s++) {
             const extra = `${s === N - 1 ? 'border-r-2 border-r-slate-700' : ''} ${rowBottom}`;
-            html += cellHTML('WS', w, s, gridWS[w][s], extra);
+            gridHTML += cellHTML('WS', w, s, gridWS[w][s], extra);
         }
         for (let l = 0; l < N; l++) {
-            html += cellHTML('WL', w, l, gridWL[w][l], rowBottom);
+            gridHTML += cellHTML('WL', w, l, gridWL[w][l], rowBottom);
         }
-        html += `</tr>`;
+        gridHTML += `</tr>`;
     }
 
     for (let l = 0; l < N; l++) {
-        html += `<tr>
+        gridHTML += `<tr>
             <th class="bg-emerald-50 border border-slate-400 border-r-2 border-r-slate-700 px-1 py-0.5 text-left font-bold text-emerald-950 overflow-hidden" title="${escapeAttr(L[l].name)}">
                 <div class="flex items-center gap-0.5 min-w-0 overflow-hidden">
                     <span class="shrink-0">${L[l].icon}</span>
@@ -984,22 +1027,25 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
             </th>`;
         for (let s = 0; s < N; s++) {
             const extra = s === N - 1 ? 'border-r-2 border-r-slate-700' : '';
-            html += cellHTML('LS', l, s, gridLS[l][s], extra);
+            gridHTML += cellHTML('LS', l, s, gridLS[l][s], extra);
         }
         if (l === 0) {
-            html += `<td colspan="${N}" rowspan="${N}" class="bg-slate-100 border border-slate-400 text-center text-[8px] sm:text-[9px] text-slate-500 p-1 align-middle">
+            gridHTML += `<td colspan="${N}" rowspan="${N}" class="bg-slate-100 border border-slate-400 text-center text-[8px] sm:text-[9px] text-slate-500 p-1 align-middle">
                 <div class="font-bold text-slate-700">สัญลักษณ์</div>
                 <div><span class="text-emerald-700 font-bold">✓</span> = คู่จริง</div>
                 <div><span class="text-rose-600 font-bold">✗</span> = ตัดออก</div>
             </td>`;
         }
-        html += `</tr>`;
+        gridHTML += `</tr>`;
     }
 
-    html += `</tbody></table></div></div>`;
-    return html;
+    gridHTML += `</tbody></table></div></div>`;
+    return actionDiagramHTML + gridHTML;
 }
 
+/**
+ * แปลงเบาะแสแต่ละข้อเป็นคำอธิบายที่กระชับ ชัดเจน และพร้อมโหนดภาพประกอบ
+ */
 function explainClueDeduction(clueText, puzzle, world) {
     const S = puzzle.suspects;
     const L = puzzle.locations;
@@ -1010,17 +1056,18 @@ function explainClueDeduction(clueText, puzzle, world) {
     const quotedParts = Array.from(text.matchAll(/"([^"]+)"/g)).map(m => m[1]);
 
     const actions = [];
+    const visualNodes = [];
 
     const sMatches = [];
     S.forEach((s, idx) => {
         if (text.includes(s.name)) {
-            sMatches.push({ idx, label: `${s.icon} ${s.name}` });
+            sMatches.push({ idx, obj: s, label: `${s.icon} ${s.name}` });
             return;
         }
         const parts = (s.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 4 && text.includes(p)) {
-                sMatches.push({ idx, label: `${s.icon} ${s.name} (ตรงกับ "${p}")` });
+                sMatches.push({ idx, obj: s, label: `${s.icon} ${s.name} (${p})` });
                 return;
             }
         }
@@ -1029,13 +1076,13 @@ function explainClueDeduction(clueText, puzzle, world) {
     const lMatches = [];
     L.forEach((l, idx) => {
         if (text.includes(l.name) || quotedParts.includes(l.name)) {
-            lMatches.push({ idx, label: `${l.icon} ${l.name}` });
+            lMatches.push({ idx, obj: l, label: `${l.icon} ${l.name}` });
             return;
         }
         const parts = (l.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 5 && text.includes(p)) {
-                lMatches.push({ idx, label: `${l.icon} ${l.name} (ตรงกับ "${p}")` });
+                lMatches.push({ idx, obj: l, label: `${l.icon} ${l.name} (${p})` });
                 return;
             }
         }
@@ -1044,13 +1091,13 @@ function explainClueDeduction(clueText, puzzle, world) {
     const wMatches = [];
     W.forEach((w, idx) => {
         if (text.includes(w.name) || quotedParts.includes(w.name)) {
-            wMatches.push({ idx, label: `${w.icon} ${w.name}` });
+            wMatches.push({ idx, obj: w, label: `${w.icon} ${w.name}` });
             return;
         }
         const parts = (w.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 5 && text.includes(p)) {
-                wMatches.push({ idx, label: `${w.icon} ${w.name} (ตรงกับ "${p}")` });
+                wMatches.push({ idx, obj: w, label: `${w.icon} ${w.name} (${p})` });
                 return;
             }
         }
@@ -1058,33 +1105,51 @@ function explainClueDeduction(clueText, puzzle, world) {
 
     const isNeg = /(ไม่ได้|ไม่เคย|ไม่พบ|ไม่ใช่|ปฏิเสธว่าไม่ได้|ไม่ย่างกราย|ไม่เฉียด)/.test(text);
 
+    // 1. จุดเกิดเหตุ
     if (text.includes("(จุดเกิดเหตุ)") || text.includes("จุดเกิดเหตุ")) {
         const sceneL = L[sol.locationIndex];
-        const lHint = lMatches.length > 0 ? lMatches[0].label : `${sceneL.icon} ${sceneL.name}`;
+        const lTarget = lMatches.length > 0 ? lMatches[0].obj : sceneL;
+        visualNodes.push({
+            type: 'scene',
+            leftIcon: lTarget.icon,
+            leftName: lTarget.name,
+            relationLabel: 'เป้าหมายหลัก',
+            rightIcon: '🚨',
+            rightName: 'จุดเกิดเหตุ'
+        });
         return {
             actions,
-            explanation: `เบาะแสนี้ระบุว่าจุดเกิดเหตุคือ ${lHint} ดังนั้นใครก็ตามที่อยู่ในสถานที่แห่งนี้ในตอนท้าย จะเป็น "ฆาตกร" และอาวุธในสถานที่นี้คือ "อาวุธสังหาร"`
+            visualNodes,
+            bullets: [
+                `ล็อกเป้าหมายสถานที่: ${lTarget.icon} ${lTarget.name} คือสถานที่เกิดเหตุ`,
+                `กฎสำคัญ: ใครก็ตามที่อยู่ในห้องนี้คือ "ฆาตกร" และของในห้องนี้คือ "อาวุธสังหาร"`
+            ]
         };
     }
 
+    // 2. แยกกัน 3 คน
     if (text.includes("เป็นคนละคนกันทั้งหมด 3 คน") && sMatches.length >= 1 && wMatches.length >= 1 && lMatches.length >= 1) {
-        const sObj = sMatches[0];
-        const wObj = wMatches[0];
-        const lObj = lMatches[0];
+        const sObj = sMatches[0], wObj = wMatches[0], lObj = lMatches[0];
         actions.push({ sub: 'WS', r: wObj.idx, c: sObj.idx, val: 1 });
         actions.push({ sub: 'LS', r: lObj.idx, c: sObj.idx, val: 1 });
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: 1 });
+        visualNodes.push(
+            { type: 'cross', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ไม่ได้ถือ', rightIcon: wObj.obj.icon, rightName: wObj.obj.name },
+            { type: 'cross', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name },
+            { type: 'cross', leftIcon: wObj.obj.icon, leftName: wObj.obj.name, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name }
+        );
         return {
             actions,
-            explanation: `ทั้ง 3 เงื่อนไขแยกจากกันเด็ดขาด จึงกากบาท ✗ ได้ทันที 3 จุด: (${sObj.label} ✗ ${wObj.label}), (${sObj.label} ✗ ${lObj.label}) และ (${wObj.label} ✗ ${lObj.label})`
+            visualNodes,
+            bullets: [
+                `ทั้ง 3 รายการไม่เกี่ยวข้องกันเลย → กากบาท ✗ ตัดออกพร้อมกัน 3 จุดในตาราง`
+            ]
         };
     }
 
+    // 3. เปรียบเทียบส่วนสูง
     if (text.includes("ตัวสูงกว่า") && lMatches.length >= 1 && wMatches.length >= 1) {
-        const lObj = lMatches[0];
-        const wObj = wMatches[0];
-        const sAtL = lm.indexOf(lObj.idx);
-        const sWithW = wm.indexOf(wObj.idx);
+        const lObj = lMatches[0], wObj = wMatches[0];
         const heights = S.map((s, i) => {
             const m = (s.desc || "").match(/สูง\s*(\d+)/);
             return { i, h: m ? parseInt(m[1], 10) : 0 };
@@ -1095,17 +1160,23 @@ function explainClueDeduction(clueText, puzzle, world) {
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: 1 });
         actions.push({ sub: 'LS', r: lObj.idx, c: shortest.i, val: 1 });
         actions.push({ sub: 'WS', r: wObj.idx, c: tallest.i, val: 1 });
+        visualNodes.push(
+            { type: 'cross', leftIcon: wObj.obj.icon, leftName: wObj.obj.name, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name },
+            { type: 'cross', leftIcon: S[shortest.i].icon, leftName: `${S[shortest.i].name} (เตี้ยสุด)`, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name }
+        );
         return {
             actions,
-            explanation: `เปรียบเทียบส่วนสูง: คนที่อยู่ใน ${lObj.label} ตัวสูงกว่าคนที่ถือ ${wObj.label} แปลว่าเป็นคนละคนกัน (✗) และคนเตี้ยที่สุด (${S[shortest.i].name}) อยู่ใน ${lObj.label} ไม่ได้ ส่วนคนสูงที่สุด (${S[tallest.i].name}) ถือ ${wObj.label} ไม่ได้ (ผลลัพธ์จริง: ${S[sAtL].name} สูง ${heights[sAtL].h} ซม. > ${S[sWithW].name} สูง ${heights[sWithW].h} ซม.)`
+            visualNodes,
+            bullets: [
+                `เป็นคนละคนกัน: กากบาท ✗ ระหว่าง ${wObj.label} กับ ${lObj.label}`,
+                `ตัดตัวเลือกสุดโต่ง: คนเตี้ยสุด (${S[shortest.i].name}) อยู่ใน ${lObj.label} ไม่ได้ และคนสูงสุด (${S[tallest.i].name}) ถือ ${wObj.label} ไม่ได้`
+            ]
         };
     }
 
+    // 4. เปรียบเทียบอายุ
     if (text.includes("อายุมากกว่า") && lMatches.length >= 1 && wMatches.length >= 1) {
-        const lObj = lMatches[0];
-        const wObj = wMatches[0];
-        const sAtL = lm.indexOf(lObj.idx);
-        const sWithW = wm.indexOf(wObj.idx);
+        const lObj = lMatches[0], wObj = wMatches[0];
         const ages = S.map((s, i) => {
             const m = (s.desc || "").match(/อายุ\s*(\d+)/);
             return { i, a: m ? parseInt(m[1], 10) : 0 };
@@ -1116,108 +1187,184 @@ function explainClueDeduction(clueText, puzzle, world) {
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: 1 });
         actions.push({ sub: 'LS', r: lObj.idx, c: youngest.i, val: 1 });
         actions.push({ sub: 'WS', r: wObj.idx, c: oldest.i, val: 1 });
+        visualNodes.push(
+            { type: 'cross', leftIcon: wObj.obj.icon, leftName: wObj.obj.name, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name },
+            { type: 'cross', leftIcon: S[youngest.i].icon, leftName: `${S[youngest.i].name} (อายุน้อยสุด)`, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name }
+        );
         return {
             actions,
-            explanation: `เปรียบเทียบอายุ: คนที่อยู่ใน ${lObj.label} อายุมากกว่าคนที่ถือ ${wObj.label} จึงเป็นคนละคนกัน (✗) และคนอายุน้อยที่สุด (${S[youngest.i].name}) อยู่ใน ${lObj.label} ไม่ได้ ส่วนคนอายุมากที่สุด (${S[oldest.i].name}) ถือ ${wObj.label} ไม่ได้ (ผลลัพธ์จริง: ${S[sAtL].name} อายุ ${ages[sAtL].a} ปี > ${S[sWithW].name} อายุ ${ages[sWithW].a} ปี)`
+            visualNodes,
+            bullets: [
+                `เป็นคนละคนกัน: กากบาท ✗ ระหว่าง ${wObj.label} กับ ${lObj.label}`,
+                `ตัดตัวเลือกสุดโต่ง: คนอายุน้อยสุด (${S[youngest.i].name}) อยู่ใน ${lObj.label} ไม่ได้ และคนอายุมากสุด (${S[oldest.i].name}) ถือ ${wObj.label} ไม่ได้`
+            ]
         };
     }
 
+    // 5. เงื่อนไขเลือก 1 ใน 2 สถานที่
     if (text.includes("ถ้าไม่ได้อยู่ใน") && lMatches.length >= 2) {
         const [l1, l2] = lMatches;
         const otherL = L.map((_, idx) => idx).filter(idx => idx !== l1.idx && idx !== l2.idx);
         if (sMatches.length >= 1 && wMatches.length === 0) {
             const sObj = sMatches[0];
-            otherL.forEach(ol => actions.push({ sub: 'LS', r: ol, c: sObj.idx, val: 1 }));
-            const actualL = lm[sObj.idx];
+            otherL.forEach(ol => {
+                actions.push({ sub: 'LS', r: ol, c: sObj.idx, val: 1 });
+                visualNodes.push({ type: 'cross', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ตัดออก', rightIcon: L[ol].icon, rightName: L[ol].name });
+            });
             return {
                 actions,
-                explanation: `จำกัดตัวเลือกสถานที่ของ ${sObj.label} ให้เหลือแค่ ${l1.label} หรือ ${l2.label} (จึงกากบาท ✗ สถานที่อื่นออกทั้งหมด) และเมื่อตัดกับเบาะแสอื่นจะได้ว่าอยู่ที่ ${L[actualL].icon} ${L[actualL].name}`
+                visualNodes,
+                bullets: [
+                    `บีบพื้นที่: ${sObj.label} อยู่ได้แค่ ${l1.label} หรือ ${l2.label} เท่านั้น`,
+                    `กากบาท ✗ สถานที่อื่นของ ${sObj.label} ออกทั้งหมด`
+                ]
             };
         }
         if (wMatches.length >= 1) {
             const wObj = wMatches[0];
-            otherL.forEach(ol => actions.push({ sub: 'WL', r: wObj.idx, c: ol, val: 1 }));
-            const holder = wm.indexOf(wObj.idx);
-            const actualL = lm[holder];
+            otherL.forEach(ol => {
+                actions.push({ sub: 'WL', r: wObj.idx, c: ol, val: 1 });
+                visualNodes.push({ type: 'cross', leftIcon: wObj.obj.icon, leftName: wObj.obj.name, relationLabel: 'ตัดออก', rightIcon: L[ol].icon, rightName: L[ol].name });
+            });
             return {
                 actions,
-                explanation: `จำกัดว่า ${wObj.label} อยู่ใน ${l1.label} หรือ ${l2.label} เท่านั้น (จึงกากบาท ✗ สถานที่อื่นของอาวุธนี้ออกทั้งหมด) และเมื่อรวมกับเบาะแสอื่นจะพบว่าอยู่ใน ${L[actualL].icon} ${L[actualL].name} กับ ${S[holder].name}`
+                visualNodes,
+                bullets: [
+                    `บีบพื้นที่: ${wObj.label} อยู่ได้แค่ ${l1.label} หรือ ${l2.label} เท่านั้น`,
+                    `กากบาท ✗ สถานที่อื่นของ ${wObj.label} ออกทั้งหมด`
+                ]
             };
         }
     }
 
+    // 6. จับคู่อาวุธ-สถานที่ แต่ตัดผู้ต้องสงสัย
     if ((text.includes("แต่ไม่ได้อยู่ในมือของ") || text.includes("แต่ไม่ใช่")) && wMatches.length >= 1 && lMatches.length >= 1 && sMatches.length >= 1) {
-        const wObj = wMatches[0];
-        const lObj = lMatches[0];
-        const holder = wm.indexOf(wObj.idx);
+        const wObj = wMatches[0], lObj = lMatches[0];
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: 2 });
+        visualNodes.push({ type: 'check', leftIcon: wObj.obj.icon, leftName: wObj.obj.name, relationLabel: 'พบที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name });
         sMatches.forEach(sm => {
             actions.push({ sub: 'WS', r: wObj.idx, c: sm.idx, val: 1 });
             actions.push({ sub: 'LS', r: lObj.idx, c: sm.idx, val: 1 });
+            visualNodes.push({ type: 'cross', leftIcon: sm.obj.icon, leftName: sm.obj.name, relationLabel: 'ไม่ใช่เจ้าของ', rightIcon: wObj.obj.icon, rightName: wObj.obj.name });
         });
         return {
             actions,
-            explanation: `จับคู่ตรงในตาราง: ติ๊ก ✓ ให้ ${wObj.label} คู่กับ ${lObj.label} พร้อมกากบาท ✗ ออกจาก ${sMatches.map(x => x.label).join(" และ ")} ทำให้สรุปได้ว่าผู้ถือคือ ${S[holder].icon} ${S[holder].name}`
+            visualNodes,
+            bullets: [
+                `จับคู่ตรง: ติ๊ก ✓ ให้ ${wObj.label} คู่กับ ${lObj.label}`,
+                `ตัดผู้บริสุทธิ์: กากบาท ✗ ออกจาก ${sMatches.map(x => x.label).join(" และ ")}`
+            ]
         };
     }
 
+    // 7. จับคู่หรือตัดครบ 3 หมวด
     if (sMatches.length === 1 && wMatches.length === 1 && lMatches.length === 1) {
         const sObj = sMatches[0], wObj = wMatches[0], lObj = lMatches[0];
         if (isNeg) {
             actions.push({ sub: 'WS', r: wObj.idx, c: sObj.idx, val: 1 });
             actions.push({ sub: 'LS', r: lObj.idx, c: sObj.idx, val: 1 });
+            visualNodes.push(
+                { type: 'cross', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ไม่ได้ถือ', rightIcon: wObj.obj.icon, rightName: wObj.obj.name },
+                { type: 'cross', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ไม่อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name }
+            );
             return {
                 actions,
-                explanation: `ตัดตัวเลือกในตาราง: กากบาท ✗ ช่องของ ${sObj.label} กับ ${wObj.label} และกากบาท ✗ ช่องของ ${sObj.label} กับ ${lObj.label}`
+                visualNodes,
+                bullets: [
+                    `กากบาท ✗ ช่องของ ${sObj.label} กับ ${wObj.label} และ ${lObj.label}`
+                ]
             };
         } else {
             actions.push({ sub: 'WS', r: wObj.idx, c: sObj.idx, val: 2 });
             actions.push({ sub: 'LS', r: lObj.idx, c: sObj.idx, val: 2 });
             actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: 2 });
+            visualNodes.push(
+                { type: 'check', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'ถืออาวุธ', rightIcon: wObj.obj.icon, rightName: wObj.obj.name },
+                { type: 'check', leftIcon: sObj.obj.icon, leftName: sObj.obj.name, relationLabel: 'อยู่ที่', rightIcon: lObj.obj.icon, rightName: lObj.obj.name }
+            );
             return {
                 actions,
-                explanation: `จับคู่สมบูรณ์ 3 มิติ: ติ๊ก ✓ ให้ ${sObj.label} คู่กับทั้ง ${wObj.label} และ ${lObj.label} (และติ๊ก ✓ ระหว่างอาวุธกับสถานที่ด้วย)`
+                visualNodes,
+                bullets: [
+                    `จับคู่ครบชุด 3 ทาง: ติ๊ก ✓ ให้ ${sObj.label} คู่กับ ${wObj.label} และ ${lObj.label} พร้อมกัน`
+                ]
             };
         }
     }
 
+    // 8. คู่ 2 หมวด (คน - อาวุธ)
     if (sMatches.length === 1 && wMatches.length === 1 && lMatches.length === 0) {
         const sObj = sMatches[0], wObj = wMatches[0];
         actions.push({ sub: 'WS', r: wObj.idx, c: sObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: sObj.obj.icon,
+            leftName: sObj.obj.name,
+            relationLabel: isNeg ? 'ไม่ได้ถือ' : 'ถืออาวุธ',
+            rightIcon: wObj.obj.icon,
+            rightName: wObj.obj.name
+        });
         return {
             actions,
-            explanation: isNeg
-                ? `ตัดตัวเลือก: กากบาท ✗ ช่องระหว่าง ${sObj.label} กับ ${wObj.label}`
-                : `จับคู่ตรง: ติ๊ก ✓ ให้ ${sObj.label} คู่กับ ${wObj.label}`
+            visualNodes,
+            bullets: [
+                isNeg
+                    ? `ตัดตัวเลือก: กากบาท ✗ ระหว่าง ${sObj.label} กับ ${wObj.label}`
+                    : `จับคู่ตรง: ติ๊ก ✓ ให้ ${sObj.label} ถือ ${wObj.label}`
+            ]
         };
     }
 
+    // 9. คู่ 2 หมวด (คน - สถานที่)
     if (sMatches.length === 1 && lMatches.length === 1 && wMatches.length === 0) {
         const sObj = sMatches[0], lObj = lMatches[0];
         actions.push({ sub: 'LS', r: lObj.idx, c: sObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: sObj.obj.icon,
+            leftName: sObj.obj.name,
+            relationLabel: isNeg ? 'ไม่อยู่ที่' : 'อยู่ที่',
+            rightIcon: lObj.obj.icon,
+            rightName: lObj.obj.name
+        });
         return {
             actions,
-            explanation: isNeg
-                ? `ตัดตัวเลือก: กากบาท ✗ ช่องระหว่าง ${sObj.label} กับ ${lObj.label}`
-                : `จับคู่ตรง: ติ๊ก ✓ ให้ ${sObj.label} คู่กับ ${lObj.label}`
+            visualNodes,
+            bullets: [
+                isNeg
+                    ? `ตัดตัวเลือก: กากบาท ✗ ระหว่าง ${sObj.label} กับ ${lObj.label}`
+                    : `จับคู่ตรง: ติ๊ก ✓ ให้ ${sObj.label} อยู่ที่ ${lObj.label}`
+            ]
         };
     }
 
+    // 10. คู่ 2 หมวด (อาวุธ - สถานที่)
     if (sMatches.length === 0 && wMatches.length === 1 && lMatches.length === 1) {
         const wObj = wMatches[0], lObj = lMatches[0];
-        const holder = wm.indexOf(wObj.idx);
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: wObj.obj.icon,
+            leftName: wObj.obj.name,
+            relationLabel: isNeg ? 'ไม่อยู่ที่' : 'อยู่ที่',
+            rightIcon: lObj.obj.icon,
+            rightName: lObj.obj.name
+        });
         return {
             actions,
-            explanation: isNeg
-                ? `ตัดตัวเลือก: กากบาท ✗ ช่องระหว่าง ${wObj.label} กับ ${lObj.label}`
-                : `จับคู่อาวุธ-สถานที่: ติ๊ก ✓ ให้ ${wObj.label} คู่กับ ${lObj.label} (ซึ่งเมื่อเชื่อมกับข้อมูลผู้ต้องสงสัยจะตรงกับ ${S[holder].icon} ${S[holder].name})`
+            visualNodes,
+            bullets: [
+                isNeg
+                    ? `ตัดตัวเลือก: กากบาท ✗ ระหว่าง ${wObj.label} กับ ${lObj.label}`
+                    : `จับคู่ตรง: ติ๊ก ✓ ให้ ${wObj.label} อยู่ที่ ${lObj.label}`
+            ]
         };
     }
 
     return {
         actions,
-        explanation: `นำข้อมูลจากเบาะแสนี้ไปตัดช่องที่เป็นไปไม่ได้ในตาราง เพื่อบีบวงตัวเลือกของคนร้ายให้แคบลง`
+        visualNodes,
+        bullets: [`นำเงื่อนไขนี้ไปตัดช่องที่ขัดแย้งในตาราง เพื่อบีบตัวเลือกให้แคบลง`]
     };
 }
 
@@ -1225,20 +1372,20 @@ function explainStatementDeduction(stmt, puzzle, world) {
     const S = puzzle.suspects;
     const L = puzzle.locations;
     const W = puzzle.weapons;
-    const { wm } = world;
     const text = String(stmt.text || "").trim();
     const actions = [];
+    const visualNodes = [];
 
     const sMatches = [];
     S.forEach((s, idx) => {
         if (text.includes(s.name)) {
-            sMatches.push({ idx, label: `${s.icon} ${s.name}` });
+            sMatches.push({ idx, obj: s, label: `${s.icon} ${s.name}` });
             return;
         }
         const parts = (s.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 4 && text.includes(p)) {
-                sMatches.push({ idx, label: `${s.icon} ${s.name} (ตรงกับ "${p}")` });
+                sMatches.push({ idx, obj: s, label: `${s.icon} ${s.name}` });
                 return;
             }
         }
@@ -1247,13 +1394,13 @@ function explainStatementDeduction(stmt, puzzle, world) {
     const lMatches = [];
     L.forEach((l, idx) => {
         if (text.includes(l.name)) {
-            lMatches.push({ idx, label: `${l.icon} ${l.name}` });
+            lMatches.push({ idx, obj: l, label: `${l.icon} ${l.name}` });
             return;
         }
         const parts = (l.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 5 && text.includes(p)) {
-                lMatches.push({ idx, label: `${l.icon} ${l.name} (ตรงกับ "${p}")` });
+                lMatches.push({ idx, obj: l, label: `${l.icon} ${l.name}` });
                 return;
             }
         }
@@ -1262,13 +1409,13 @@ function explainStatementDeduction(stmt, puzzle, world) {
     const wMatches = [];
     W.forEach((w, idx) => {
         if (text.includes(w.name)) {
-            wMatches.push({ idx, label: `${w.icon} ${w.name}` });
+            wMatches.push({ idx, obj: w, label: `${w.icon} ${w.name}` });
             return;
         }
         const parts = (w.desc || "").split('•').map(x => x.trim()).filter(Boolean);
         for (const p of parts) {
             if (p.length >= 5 && text.includes(p)) {
-                wMatches.push({ idx, label: `${w.icon} ${w.name} (ตรงกับ "${p}")` });
+                wMatches.push({ idx, obj: w, label: `${w.icon} ${w.name}` });
                 return;
             }
         }
@@ -1279,34 +1426,70 @@ function explainStatementDeduction(stmt, puzzle, world) {
     if (sMatches.length >= 1 && lMatches.length >= 1 && wMatches.length === 0) {
         const sObj = sMatches[0], lObj = lMatches[0];
         actions.push({ sub: 'LS', r: lObj.idx, c: sObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: sObj.obj.icon,
+            leftName: sObj.obj.name,
+            relationLabel: isNeg ? 'ไม่อยู่ที่' : 'อยู่ที่',
+            rightIcon: lObj.obj.icon,
+            rightName: lObj.obj.name
+        });
         return {
             actions,
-            explanation: `เนื่องจาก ${stmt.name} เป็นผู้บริสุทธิ์ คำให้การนี้จึงเป็นความจริง 100% → ${isNeg ? `กากบาท ✗` : `ติ๊ก ✓`} ให้ ${sObj.label} คู่กับ ${lObj.label} ในตารางได้ทันที`
+            visualNodes,
+            bullets: [
+                `${stmt.name} เป็นผู้บริสุทธิ์ (พูดจริง 100%)`,
+                `${isNeg ? 'กากบาท ✗' : 'ติ๊ก ✓'} ระหว่าง ${sObj.label} กับ ${lObj.label}`
+            ]
         };
     }
 
     if (sMatches.length >= 1 && wMatches.length >= 1 && lMatches.length === 0) {
         const sObj = sMatches[0], wObj = wMatches[0];
         actions.push({ sub: 'WS', r: wObj.idx, c: sObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: sObj.obj.icon,
+            leftName: sObj.obj.name,
+            relationLabel: isNeg ? 'ไม่ได้ถือ' : 'ถืออาวุธ',
+            rightIcon: wObj.obj.icon,
+            rightName: wObj.obj.name
+        });
         return {
             actions,
-            explanation: `เนื่องจาก ${stmt.name} เป็นผู้บริสุทธิ์ คำให้การนี้จึงเป็นความจริง 100% → ${isNeg ? `กากบาท ✗` : `ติ๊ก ✓`} ให้ ${sObj.label} คู่กับ ${wObj.label} ในตารางได้ทันที`
+            visualNodes,
+            bullets: [
+                `${stmt.name} เป็นผู้บริสุทธิ์ (พูดจริง 100%)`,
+                `${isNeg ? 'กากบาท ✗' : 'ติ๊ก ✓'} ระหว่าง ${sObj.label} กับ ${wObj.label}`
+            ]
         };
     }
 
     if (wMatches.length >= 1 && lMatches.length >= 1 && sMatches.length === 0) {
         const wObj = wMatches[0], lObj = lMatches[0];
-        const holder = wm.indexOf(wObj.idx);
         actions.push({ sub: 'WL', r: wObj.idx, c: lObj.idx, val: isNeg ? 1 : 2 });
+        visualNodes.push({
+            type: isNeg ? 'cross' : 'check',
+            leftIcon: wObj.obj.icon,
+            leftName: wObj.obj.name,
+            relationLabel: isNeg ? 'ไม่อยู่ที่' : 'อยู่ที่',
+            rightIcon: lObj.obj.icon,
+            rightName: lObj.obj.name
+        });
         return {
             actions,
-            explanation: `เนื่องจาก ${stmt.name} เป็นผู้บริสุทธิ์ คำให้การนี้จึงเป็นความจริง 100% → ติ๊ก ✓ ให้ ${wObj.label} คู่กับ ${lObj.label} (และเชื่อมโยงกับ ${S[holder].icon} ${S[holder].name})`
+            visualNodes,
+            bullets: [
+                `${stmt.name} เป็นผู้บริสุทธิ์ (พูดจริง 100%)`,
+                `${isNeg ? 'กากบาท ✗' : 'ติ๊ก ✓'} ระหว่าง ${wObj.label} กับ ${lObj.label}`
+            ]
         };
     }
 
     return {
         actions,
-        explanation: `คำให้การของ ${stmt.name} สอดคล้องกับความจริงในตารางทั้งหมด จึงยืนยันได้ว่า ${stmt.name} เป็นผู้บริสุทธิ์`
+        visualNodes,
+        bullets: [`คำให้การของ ${stmt.name} ตรงกับความจริงในตาราง ยืนยันว่าเป็นผู้บริสุทธิ์`]
     };
 }
 
@@ -1382,7 +1565,7 @@ function buildSortedWalkthroughSteps(puzzle, world) {
                         const c = zeros[0];
                         if (setSimCell(name, r, c, 2, newlyMarked)) {
                             changed = true;
-                            autoNotes.push(`ช่องเดียวที่เหลือในแถว "${rowArr[r].name}" → ติ๊ก ✓ คู่กับ "${colArr[c].name}" อัตโนมัติ`);
+                            autoNotes.push(`แถว "${rowArr[r].name}" เหลือช่องเดียว → ติ๊ก ✓ คู่ "${colArr[c].name}"`);
                         }
                     }
                 }
@@ -1397,7 +1580,7 @@ function buildSortedWalkthroughSteps(puzzle, world) {
                         const r = zeros[0];
                         if (setSimCell(name, r, c, 2, newlyMarked)) {
                             changed = true;
-                            autoNotes.push(`ช่องเดียวที่เหลือในคอลัมน์ "${colArr[c].name}" → ติ๊ก ✓ คู่กับ "${rowArr[r].name}" อัตโนมัติ`);
+                            autoNotes.push(`คอลัมน์ "${colArr[c].name}" เหลือช่องเดียว → ติ๊ก ✓ คู่ "${rowArr[r].name}"`);
                         }
                     }
                 }
@@ -1411,7 +1594,7 @@ function buildSortedWalkthroughSteps(puzzle, world) {
                 if (wOfS !== -1 && lOfS !== -1 && simWL[wOfS][lOfS] !== 2) {
                     if (setSimCell('WL', wOfS, lOfS, 2, newlyMarked)) {
                         changed = true;
-                        autoNotes.push(`เชื่อมโยง 3 ทางผ่าน ${S[s].name}: ถือ "${W[wOfS].name}" และอยู่ใน "${L[lOfS].name}" → ติ๊ก ✓ "${W[wOfS].name}" คู่กับ "${L[lOfS].name}"`);
+                        autoNotes.push(`เชื่อมโยง 3 ทาง (${S[s].name}): ติ๊ก ✓ "${W[wOfS].name}" คู่ "${L[lOfS].name}"`);
                     }
                 }
                 if (wOfS !== -1) {
@@ -1444,10 +1627,11 @@ function buildSortedWalkthroughSteps(puzzle, world) {
         const autoNotes = propagateDeductions(newlyMarked);
 
         steps.push({
-            badge: `เบาะแสที่ #${item.origIdx + 1}`,
+            badge: `เบาะแส #${item.origIdx + 1}`,
             badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
             sourceText: item.text,
-            explanation: deduced.explanation,
+            bullets: deduced.bullets,
+            visualNodes: deduced.visualNodes,
             autoNotes,
             snapshotWS: JSON.parse(JSON.stringify(simWS)),
             snapshotWL: JSON.parse(JSON.stringify(simWL)),
@@ -1471,8 +1655,9 @@ function buildSortedWalkthroughSteps(puzzle, world) {
             steps.push({
                 badge: `คำให้การจริง • ${st.icon} ${st.name}`,
                 badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-                sourceText: `${st.name} ให้การว่า: ${st.text}`,
-                explanation: stDed.explanation,
+                sourceText: `${st.name}: "${st.text}"`,
+                bullets: stDed.bullets,
+                visualNodes: stDed.visualNodes,
                 autoNotes,
                 snapshotWS: JSON.parse(JSON.stringify(simWS)),
                 snapshotWL: JSON.parse(JSON.stringify(simWL)),
@@ -1491,9 +1676,30 @@ function buildSortedWalkthroughSteps(puzzle, world) {
             steps.push({
                 badge: `จับโกหกฆาตกร • ${liarStmt.icon} ${liarStmt.name}`,
                 badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-                sourceText: `${liarStmt.name} ให้การเท็จว่า: ${liarStmt.text}`,
-                explanation: `เมื่อนำคำให้การของ ${liarStmt.name} มาเทียบกับตารางความจริง จะพบว่าขัดแย้งกับหลักฐานโดยตรง! ตามกติกา "ฆาตกรโกหกเพียง 1 คน" จึงฟันธงได้ 100% ว่า ${liarStmt.icon} ${liarStmt.name} คือฆาตกรตัวจริง`,
-                autoNotes: [`ตารางสมบูรณ์ครบทุกช่อง! ผู้ที่อยู่ในจุดเกิดเหตุ "${L[sol.locationIndex].name}" คือ ${S[sol.suspectIndex].name} พร้อมอาวุธ "${W[sol.weaponIndex].name}"`],
+                sourceText: `${liarStmt.name}: "${liarStmt.text}"`,
+                bullets: [
+                    `คำให้การนี้ขัดแย้งกับหลักฐานในตารางโดยตรง`,
+                    `ตามกติกา "ฆาตกรโกหกเพียง 1 คน" จึงฟันธงได้ว่า ${liarStmt.icon} ${liarStmt.name} คือฆาตกร!`
+                ],
+                visualNodes: [
+                    {
+                        type: 'cross',
+                        leftIcon: liarStmt.icon,
+                        leftName: liarStmt.name,
+                        relationLabel: 'ให้การเท็จ',
+                        rightIcon: '🤥',
+                        rightName: 'ฆาตกรตัวจริง'
+                    },
+                    {
+                        type: 'check',
+                        leftIcon: S[sol.suspectIndex].icon,
+                        leftName: S[sol.suspectIndex].name,
+                        relationLabel: 'ก่อเหตุที่',
+                        rightIcon: L[sol.locationIndex].icon,
+                        rightName: L[sol.locationIndex].name
+                    }
+                ],
+                autoNotes: [`ตารางสมบูรณ์ครบทุกช่อง! ฆาตกรคือ ${S[sol.suspectIndex].name} ใช้ ${W[sol.weaponIndex].name} ที่ ${L[sol.locationIndex].name}`],
                 snapshotWS: JSON.parse(JSON.stringify(simWS)),
                 snapshotWL: JSON.parse(JSON.stringify(simWL)),
                 snapshotLS: JSON.parse(JSON.stringify(simLS)),
@@ -1542,34 +1748,75 @@ function openSolutionModal() {
     const sortedSteps = buildSortedWalkthroughSteps(p, world);
     currentSolutionWalkthroughSteps = sortedSteps;
 
+    // 1. แผนภาพเชื่อมโยงคำตอบสุดท้าย 3 มิติ (Visual Solution Diagram)
+    const visualTriangleHTML = `
+        <div class="bg-slate-950/90 border border-amber-500/40 rounded-xl p-3 my-1">
+            <div class="text-[11px] font-bold text-amber-300 text-center mb-2">🔗 แผนภาพเชื่อมโยงคำตอบสุดท้าย (3 มิติ)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-5 items-center gap-2 text-center">
+                <div class="sm:col-span-1 bg-rose-950/70 border border-rose-500/60 rounded-xl p-2.5 shadow">
+                    <div class="text-2xl mb-0.5">${killer.icon}</div>
+                    <div class="text-[10px] text-rose-300 font-bold">ฆาตกร</div>
+                    <div class="text-xs font-extrabold text-white truncate">${escapeHTML(killer.name)}</div>
+                </div>
+                <div class="text-amber-400 font-black text-xs flex flex-col items-center">
+                    <span>ถืออาวุธ</span>
+                    <span class="text-base leading-none">➔</span>
+                </div>
+                <div class="sm:col-span-1 bg-amber-950/70 border border-amber-500/60 rounded-xl p-2.5 shadow">
+                    <div class="text-2xl mb-0.5">${weapon.icon}</div>
+                    <div class="text-[10px] text-amber-300 font-bold">อาวุธสังหาร</div>
+                    <div class="text-xs font-extrabold text-white truncate">${escapeHTML(weapon.name)}</div>
+                </div>
+                <div class="text-emerald-400 font-black text-xs flex flex-col items-center">
+                    <span>อยู่ในห้อง</span>
+                    <span class="text-base leading-none">➔</span>
+                </div>
+                <div class="sm:col-span-1 bg-emerald-950/70 border border-emerald-500/60 rounded-xl p-2.5 shadow">
+                    <div class="text-2xl mb-0.5">${scene.icon}</div>
+                    <div class="text-[10px] text-emerald-300 font-bold">จุดเกิดเหตุ</div>
+                    <div class="text-xs font-extrabold text-white truncate">${escapeHTML(scene.name)}</div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 2. ขั้นตอนการวิเคราะห์แบบกระชับพร้อมภาพประกอบ
     const clueStepsHTML = sortedSteps.map((step, idx) => {
+        const bulletsHTML = (step.bullets || []).map(b =>
+            `<li class="flex items-start gap-1.5 text-xs text-slate-200 leading-snug">
+                <span class="text-emerald-400 font-bold shrink-0">▸</span>
+                <span>${escapeHTML(b)}</span>
+            </li>`
+        ).join('');
+
         const autoNotesHTML = (step.autoNotes && step.autoNotes.length > 0)
-            ? `<div class="mt-1.5 bg-indigo-950/70 border border-indigo-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-indigo-200 space-y-0.5">
-                <div class="font-bold text-indigo-300">⚡ ผลต่อเนื่องอัตโนมัติ (Auto-✗ และเชื่อมโยง 3 ทาง):</div>
-                ${step.autoNotes.map(n => `<div>• ${escapeHTML(n)}</div>`).join('')}
+            ? `<div class="mt-2 bg-indigo-950/70 border border-indigo-500/40 rounded-lg px-2.5 py-1.5 text-[11px] text-indigo-200 space-y-0.5">
+                <div class="font-bold text-indigo-300">⚡ ผลลัพธ์ต่อเนื่องอัตโนมัติ:</div>
+                ${step.autoNotes.map(n => `<div class="pl-2">• ${escapeHTML(n)}</div>`).join('')}
                </div>`
             : '';
 
         return `
-            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-1.5 shadow-sm">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2 shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <div class="flex items-center space-x-2">
-                        <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-bold text-[11px] border border-slate-600">ขั้นที่ ${idx + 1}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 font-extrabold text-[11px]">ขั้นที่ ${idx + 1}</span>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${step.badgeClass}">${escapeHTML(step.badge)}</span>
                     </div>
                 </div>
-                <div class="text-xs font-semibold text-amber-200 bg-slate-900/90 border-l-2 border-amber-400 px-2.5 py-1 rounded-r">
+                <div class="text-xs font-semibold text-amber-200 bg-slate-900/95 border-l-2 border-amber-400 px-2.5 py-1 rounded-r">
                     "${escapeHTML(step.sourceText)}"
                 </div>
-                <div class="text-xs text-slate-300 leading-relaxed pl-1">
-                    👉 ${escapeHTML(step.explanation)}
-                </div>
+                <ul class="space-y-1 pl-0.5">
+                    ${bulletsHTML}
+                </ul>
                 ${autoNotesHTML}
-                ${renderSolutionStepMiniGrid(p, step.snapshotWS, step.snapshotWL, step.snapshotLS, step.highlightCells, idx)}
+                ${renderStepVisualIllustration(p, step, idx)}
             </div>
         `;
     }).join('');
 
+    // 3. สรุปความสัมพันธ์ทุกคน
     const peopleRowsHTML = p.suspects.map((s, sIdx) => {
         const isKiller = sIdx === sol.suspectIndex;
         const wObj = p.weapons[world.wm[sIdx]] || { icon: '❓', name: '-' };
@@ -1584,7 +1831,7 @@ function openSolutionModal() {
                         <div class="flex items-center space-x-1.5 flex-wrap">
                             <span class="font-bold text-xs sm:text-sm ${isKiller ? 'text-rose-300' : 'text-white'}">${escapeHTML(s.name)}</span>
                             ${isKiller
-                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🚨 ฆาตกรตัวจริง</span>`
+                                ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">🚨 ฆาตกร</span>`
                                 : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">✅ ผู้บริสุทธิ์</span>`
                             }
                             ${stmtObj ? (isKiller
@@ -1616,10 +1863,10 @@ function openSolutionModal() {
                     <div class="flex items-center justify-between gap-1">
                         <span class="font-bold ${isLiar ? 'text-rose-300' : 'text-emerald-300'}">${st.icon} ${escapeHTML(st.name)}</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isLiar ? 'bg-rose-600 text-white' : 'bg-emerald-600/80 text-white'}">
-                            ${isLiar ? '❌ คำให้การเท็จ (ฆาตกรโกหก)' : '✅ คำให้การจริง (ผู้บริสุทธิ์)'}
+                            ${isLiar ? '❌ โกหก (ฆาตกร)' : '✅ พูดจริง'}
                         </span>
                     </div>
-                    <div class="text-slate-200 italic">${escapeHTML(st.text)}</div>
+                    <div class="text-slate-200 italic">"${escapeHTML(st.text)}"</div>
                 </div>
             `;
         }).join('');
@@ -1628,9 +1875,8 @@ function openSolutionModal() {
             <div class="bg-purple-950/30 border border-purple-500/40 rounded-xl p-3.5 space-y-2">
                 <h4 class="font-bold text-purple-300 text-xs sm:text-sm flex items-center space-x-1.5">
                     <i data-lucide="message-square-warning" class="w-4 h-4"></i>
-                    <span>3. เฉลยการจับโกหกจากคำให้การผู้ต้องสงสัย</span>
+                    <span>3. สรุปการจับโกหกจากคำให้การ</span>
                 </h4>
-                <p class="text-[11px] text-purple-200">ตามกติกาของด่านยากสุด ผู้บริสุทธิ์ทุกคนพูดความจริง มีเพียงฆาตกรคนเดียวเท่านั้นที่ให้การเท็จ:</p>
                 <div class="space-y-1.5">${stmtItems}</div>
             </div>
         `;
@@ -1639,32 +1885,19 @@ function openSolutionModal() {
     body.innerHTML = `
         <div class="bg-gradient-to-r from-rose-950/80 via-slate-950 to-amber-950/60 border border-rose-500/60 rounded-xl p-3.5 sm:p-4 space-y-2.5 shadow-lg">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-rose-400">🎯 บทสรุปคำตอบที่ถูกต้อง (3 ข้อ)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-400">🎯 บทสรุปคำตอบที่ถูกต้อง</span>
                 <button type="button" onclick="applySolutionToGrid(false)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center space-x-1 shadow transition">
                     <i data-lucide="grid-2x2-check" class="w-3.5 h-3.5"></i>
-                    <span>นำคำตอบเพิ่มเข้าตารางวิเคราะห์ทันที</span>
+                    <span>ลงเฉลยในตารางวิเคราะห์ทันที</span>
                 </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <div class="bg-slate-900/95 border border-rose-500/50 rounded-xl p-2.5">
-                    <div class="text-[10px] text-rose-400 font-bold">1. ฆาตกรตัวจริง</div>
-                    <div class="text-sm font-bold text-white mt-0.5">${killer.icon} ${escapeHTML(killer.name)}</div>
-                </div>
-                <div class="bg-slate-900/95 border border-amber-500/50 rounded-xl p-2.5">
-                    <div class="text-[10px] text-amber-400 font-bold">2. อาวุธสังหาร</div>
-                    <div class="text-sm font-bold text-white mt-0.5">${weapon.icon} ${escapeHTML(weapon.name)}</div>
-                </div>
-                <div class="bg-slate-900/95 border border-emerald-500/50 rounded-xl p-2.5">
-                    <div class="text-[10px] text-emerald-400 font-bold">3. สถานที่เกิดเหตุ</div>
-                    <div class="text-sm font-bold text-white mt-0.5">${scene.icon} ${escapeHTML(scene.name)}</div>
-                </div>
-            </div>
+            ${visualTriangleHTML}
         </div>
 
         <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
             <h4 class="font-bold text-emerald-400 text-xs sm:text-sm flex items-center space-x-1.5">
                 <i data-lucide="users" class="w-4 h-4"></i>
-                <span>1. ตารางเฉลยความสัมพันธ์ทั้งหมด (ใคร • ถืออาวุธอะไร • อยู่ที่ไหน)</span>
+                <span>1. สรุปคู่ความสัมพันธ์ทั้งหมด (ใคร • อาวุธ • สถานที่)</span>
             </h4>
             <div class="space-y-1.5">${peopleRowsHTML}</div>
         </div>
@@ -1672,10 +1905,10 @@ function openSolutionModal() {
         <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2.5">
             <h4 class="font-bold text-amber-400 text-xs sm:text-sm flex items-center space-x-1.5">
                 <i data-lucide="list-checks" class="w-4 h-4"></i>
-                <span>2. แนวคิดวิเคราะห์เบาะแสทีละข้อ (กดปุ่ม "+ นำผลถึงขั้นนี้ใส่ตาราง" ในแต่ละขั้นได้)</span>
+                <span>2. ขั้นตอนการไขปริศนาทีละข้อ (พร้อมภาพประกอบ)</span>
             </h4>
-            <p class="text-[11px] text-slate-400">เรียงลำดับการคิดจาก <strong>จุดเกิดเหตุ → คู่ที่ระบุตรง (✓) → การตัดตัวเลือก (✗) → เงื่อนไขเปรียบเทียบ</strong> พร้อมจำลองหน้าตาตารางในแต่ละขั้น:</p>
-            <div class="space-y-2.5">${clueStepsHTML}</div>
+            <p class="text-[11px] text-slate-400">อธิบายกระชับตามลำดับตรรกะ พร้อมแผนภาพจับคู่/ตัดออก และตารางจำลองในแต่ละขั้น:</p>
+            <div class="space-y-3">${clueStepsHTML}</div>
         </div>
 
         ${statementsAnalysisHTML}
@@ -2130,7 +2363,6 @@ function renderAllDossierCards() {
         const count = cat.items.length;
         const gridColsClass = gridColsMap[count] || 'grid-cols-3';
 
-        // คงลำดับเดิมไว้เสมอ (1x3 / 1x4 / 1x5) เมื่อปักหมุดจะไฮไลต์และเด้งเด่นขึ้นในตำแหน่งเดิม
         const cardsHTML = cat.items.map((item) => {
             const isPinned = pinnedCards[cat.key].has(item.id);
             const isJustPinned = isPinned && lastJustPinnedKey === `${cat.key}:${item.id}`;
@@ -2712,12 +2944,6 @@ function loadPuzzle(puzzleId) {
                 </div>
                 <div class="stmt-text text-xs leading-snug pl-5 italic">${escapeHTML(st.text)}</div>
             `;
-            // ===== กดค้างเพื่อใส่/เอา ? (สงสัย) =====
-            // ออกแบบให้มี "จุดเดียว" ที่เปลี่ยนสถานะ ? ได้:
-            //   - นิ้ว/ปากกา: ตัวจับเวลา 420ms เท่านั้น
-            //   - เมาส์: คลิกขวา (contextmenu) เท่านั้น
-            // contextmenu ที่เบราว์เซอร์มือถือยิงตามหลังการกดค้าง "ไม่สลับสถานะซ้ำ" (เดิมเคยสลับซ้ำจน ? กระพริบแล้วหาย)
-            // และ click ที่ตามมาตอนยกนิ้วถูกบล็อกด้วยช่วงเวลา ไม่ใช่ธงที่ถูกรีเซ็ตได้จากหลายทาง
             const HOLD_MS = 420;
             const HOLD_MOVE_TOL = 12;
             let holdTimer = null;
@@ -2738,7 +2964,7 @@ function loadPuzzle(puzzleId) {
                 holdTimer = null;
                 if (holdFired) return;
                 holdFired = true;
-                suppressClickUntil = Date.now() + 1000;   // กัน click ที่อาจตามมา (ต่อเวลาอีกครั้งตอนยกนิ้ว)
+                suppressClickUntil = Date.now() + 1000;
                 if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
                 toggleStatementSuspectState(li);
             };
@@ -2746,7 +2972,6 @@ function loadPuzzle(puzzleId) {
             const endPress = () => {
                 clearHoldTimer();
                 if (holdFired) {
-                    // ยกนิ้วแล้ว: click จะมาทันทีหลังจากนี้ ให้บล็อกช่วงสั้น ๆ
                     suppressClickUntil = Date.now() + 450;
                     holdFired = false;
                 }
@@ -2756,7 +2981,7 @@ function loadPuzzle(puzzleId) {
                 lastPointerType = e.pointerType || 'mouse';
                 holdFired = false;
                 clearHoldTimer();
-                if (lastPointerType === 'mouse') return;      // เมาส์ใช้คลิกขวาแทน
+                if (lastPointerType === 'mouse') return;
                 if (e.isPrimary === false) return;
                 holdStartX = e.clientX;
                 holdStartY = e.clientY;
@@ -2785,11 +3010,10 @@ function loadPuzzle(puzzleId) {
             });
 
             li.addEventListener('contextmenu', (e) => {
-                e.preventDefault();                 // กันเมนู/แถบเลือกข้อความของเบราว์เซอร์ทุกกรณี
+                e.preventDefault();
                 if (lastPointerType === 'mouse') {
-                    toggleStatementSuspectState(li); // คลิกขวาด้วยเมาส์
+                    toggleStatementSuspectState(li);
                 }
-                // มาจากนิ้ว: ตัวจับเวลาจัดการไปแล้ว ห้ามสลับซ้ำ
             });
 
             applyStatementCardVisual(li, savedStmtStates[idx] || 0);
@@ -3001,18 +3225,15 @@ function renderLogicGrid() {
 
     const conflictCellSet = checkGridConflicts();
 
-    // จัดสรรสัดส่วนความกว้างคอลัมน์ให้พอดี 100% ทุกขนาดหน้าจอ ไม่ล้นและไม่เกิดสกอลบาร์
     const labelColPct = N === 3 ? 25 : N === 4 ? 23 : 21;
     const dataColPct = (100 - labelColPct) / (N * 2);
 
-    // ความสูงช่องกระชับ เห็นตารางครบทุกแถวพอดีจอทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์
     const cellSize = N === 3
         ? 'h-9 sm:h-9 lg:h-8 xl:h-9 text-sm sm:text-base'
         : N === 4
             ? 'h-8 sm:h-8 lg:h-[26px] xl:h-7 text-xs sm:text-sm'
             : 'h-7 sm:h-7 lg:h-[21px] xl:h-[24px] text-[11px] sm:text-xs';
 
-    // แสดงชื่อแบบย่อบรรทัดเดียว (...) ไม่แสดงข้อความยาวล้นช่อง แตะหัวตารางเพื่อดูชื่อเต็มได้
     const colHeaderTextClass = N === 3
         ? 'text-[10px] sm:text-[11px]'
         : N === 4
@@ -3032,14 +3253,12 @@ function renderLogicGrid() {
     }
     html += `</colgroup>`;
 
-    // Header Row 1: Group Banners
     html += `<thead><tr>
         <th class="grid-sticky-col bg-slate-800 text-slate-200 px-1.5 py-0.5 text-[9.5px] sm:text-[10.5px] font-bold text-left grid-thick-right truncate">หมวด</th>
         <th colspan="${N}" class="bg-rose-600 text-white py-0.5 px-1 text-[9.5px] sm:text-[10.5px] font-bold tracking-wide text-center grid-thick-right truncate">ผู้ต้องสงสัย</th>
         <th colspan="${N}" class="bg-emerald-600 text-white py-0.5 px-1 text-[9.5px] sm:text-[10.5px] font-bold tracking-wide text-center truncate">สถานที่</th>
     </tr>`;
 
-    // Header Row 2: Compact Single-Line Column Headers (Tap to inspect full details)
     html += `<tr class="grid-thick-bottom">
         <th class="grid-sticky-col bg-slate-100 text-slate-500 px-1.5 py-0.5 text-[8.5px] sm:text-[9.5px] font-medium text-left grid-thick-right truncate" title="แตะชื่อรายการเพื่อดูข้อมูลเต็ม">แตะดูชื่อเต็ม</th>`;
     S.forEach((s, idx) => {
@@ -3063,7 +3282,6 @@ function renderLogicGrid() {
     });
     html += `</tr></thead><tbody>`;
 
-    // Rows Block 1: Weapons vs Suspects (WS) & Weapons vs Locations (WL)
     for (let w = 0; w < N; w++) {
         const rowThick = w === N - 1 ? 'grid-thick-bottom' : '';
         const wFullLabel = `${W[w].name}${W[w].desc ? ' — ' + W[w].desc : ''}`;
@@ -3087,7 +3305,6 @@ function renderLogicGrid() {
         html += `</tr>`;
     }
 
-    // Rows Block 2: Locations vs Suspects (LS) + Unused Bottom-Right Corner
     for (let l = 0; l < N; l++) {
         const lFullLabel = `${L[l].name}${L[l].desc ? ' — ' + L[l].desc : ''}`;
         html += `<tr>
@@ -3139,7 +3356,6 @@ function checkGridConflicts() {
     const isCheck = (val) => val === 2 || val === 5;
     const isCross = (val) => val === 1 || val === 4;
 
-    // ตรวจความขัดแย้งภายในตารางย่อยแต่ละกลุ่ม (ติ๊ก ✓ ซ้ำในแถว/คอลัมน์ หรือกากบาท ✗ ครบทุกช่อง)
     function scanMatrix(mat, subName, rowItems, colItems, rowGroupLabel, colGroupLabel) {
         for (let r = 0; r < N; r++) {
             const checks = [];
@@ -3179,14 +3395,9 @@ function checkGridConflicts() {
     scanMatrix(gridState.WL, 'WL', W, L, 'อาวุธ', 'สถานที่');
     scanMatrix(gridState.LS, 'LS', L, S, 'สถานที่', 'ผู้ต้องสงสัย');
 
-    // ภายในตารางย่อยเดียว แจ้งเตือน 2 กรณี: (1) ติ๊ก ✓ มากกว่า 1 ช่องในแถว/คอลัมน์ (2) กากบาท ✗ ครบทุกช่องจนไม่เหลือ ✓ เลย
-
-    // แจ้งเตือนความขัดแย้งข้ามตาราง เฉพาะกรณีที่ทุกช่องที่เกี่ยวข้องเป็น ✓ แล้วเท่านั้น
-    // (ไม่นับช่อง ✗ เพราะผู้เล่นต้องกด ✗ ก่อนถึงจะเป็น ✓ — อาจกำลังกดต่ออีกครั้งเพื่อให้ถูก)
     for (let s = 0; s < N; s++) {
         for (let w = 0; w < N; w++) {
             if (isCheck(gridState.WS[w][s])) {
-                // ผู้ต้องสงสัย s ถืออาวุธ w และอยู่ที่ l แต่อาวุธ w ถูกติ๊ก ✓ อยู่ที่ l2 ซึ่งต่างกัน
                 for (let l = 0; l < N; l++) {
                     if (!isCheck(gridState.LS[l][s])) continue;
                     for (let l2 = 0; l2 < N; l2++) {
@@ -3197,7 +3408,6 @@ function checkGridConflicts() {
                         messages.push(`"${S[s].name}" ถือ "${W[w].name}" และอยู่ที่ "${L[l].name}" แต่ "${W[w].name}" ถูกติ๊ก ✓ อยู่ที่ "${L[l2].name}"`);
                     }
                 }
-                // ผู้ต้องสงสัย s ถืออาวุธ w ซึ่งอยู่ที่ l แต่สถานที่ l ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัย s2 คนอื่น
                 for (let l = 0; l < N; l++) {
                     if (!isCheck(gridState.WL[w][l])) continue;
                     for (let s2 = 0; s2 < N; s2++) {
@@ -3211,7 +3421,6 @@ function checkGridConflicts() {
             }
         }
     }
-    // ผู้ต้องสงสัย s อยู่ที่ l ซึ่งมีอาวุธ w อยู่ แต่อาวุธ w ถูกติ๊ก ✓ คู่กับผู้ต้องสงสัย s2 คนอื่น
     for (let s = 0; s < N; s++) {
         for (let l = 0; l < N; l++) {
             if (!isCheck(gridState.LS[l][s])) continue;
@@ -3263,8 +3472,6 @@ function updateCheckedPairsSummary() {
     const W = currentPuzzle.weapons;
     const isCheck = (v) => v === 2 || v === 5;
 
-    // 1) รวบรวมทุกคู่ที่ติ๊ก ✓ แล้วเชื่อมเป็นกลุ่ม (union-find)
-    //    ผู้ต้องสงสัย–อาวุธ, ผู้ต้องสงสัย–สถานที่, อาวุธ–สถานที่ ที่เกี่ยวพันกัน จะถูกรวมเป็นประโยคเดียว
     const parent = {};
     const find = (x) => {
         if (parent[x] === undefined) parent[x] = x;
@@ -3275,7 +3482,7 @@ function updateCheckedPairsSummary() {
         return x;
     };
     const union = (a, b) => { parent[find(a)] = find(b); };
-    const edges = [];   // {a, b, test}
+    const edges = [];
     let pairCount = 0;
 
     for (let w = 0; w < N; w++) for (let s = 0; s < N; s++) {
@@ -3304,7 +3511,6 @@ function updateCheckedPairsSummary() {
         if (e.test) groups[root].test = true;
     });
 
-    // 2) เรียงลำดับ: กลุ่มที่ครบชุด (คน+อาวุธ+สถานที่) ก่อน แล้วตามลำดับผู้ต้องสงสัย
     const groupList = Object.values(groups).map(g => ({
         s: Array.from(g.s).sort((x, y) => x - y),
         w: Array.from(g.w).sort((x, y) => x - y),
@@ -3320,7 +3526,6 @@ function updateCheckedPairsSummary() {
         return xs - ys;
     });
 
-    // 3) สร้างประโยคอ่านง่าย: "ผู้ต้องสงสัย ใช้ อาวุธ อยู่ที่ สถานที่"
     const chip = (obj, cls) => `<span class="font-bold ${cls} whitespace-normal break-words">${obj.icon} ${escapeHTML(obj.name)}</span>`;
     const joinNames = (idxs, arr, cls) => idxs.map(i => chip(arr[i], cls)).join(' <span class="text-slate-500">และ</span> ');
     const verb = (t) => `<span class="text-slate-600">${t}</span>`;
@@ -3362,7 +3567,6 @@ function updateCheckedPairsSummary() {
         countBadgeEl.textContent = String(pairCount);
     }
 
-    // บนมือถือให้แสดงข้อความเต็มโดยขยายความสูงตามเนื้อหา (เลื่อนในกล่องเมื่อยาวมาก) / เดสก์ท็อปให้เติมความสูงที่เหลือ
     if (cards.length === 0) {
         listEl.className = "text-[11px] text-slate-600 italic overflow-y-auto thin-scroll max-h-[45vh] lg:max-h-none lg:flex-1 lg:min-h-0 pr-1 pb-1";
         listEl.innerHTML = 'ยังไม่มีการติ๊กถูก ✓ ในตาราง';
@@ -3456,15 +3660,13 @@ function clearTestInkOnly() {
     showToast(clearedCount > 0 ? `ล้างหมึกทดสีม่วงออก ${clearedCount} ช่องแล้ว` : "ไม่มีช่องหมึกทดสีม่วงในตาราง", "info");
 }
 
-// สถานะการกดค้างเก็บไว้ระดับโมดูล เพราะ renderLogicGrid() สร้าง DOM ใหม่ทุกครั้ง
-// (ถ้าเก็บไว้ใน closure ของแต่ละช่อง ค่าจะหายทันทีหลังกดค้างเสร็จ)
 let gridLongPressTimer = null;
 let gridTouchStartX = 0;
 let gridTouchStartY = 0;
-let gridLastTouchAt = 0;          // ใช้แยก contextmenu ที่มาจากนิ้วออกจากคลิกขวาของเมาส์
-let gridLongPressFired = false;   // ค้างอยู่จนกว่าจะเริ่มแตะครั้งถัดไป (ไม่ผูกกับเวลา)
+let gridLastTouchAt = 0;
+let gridLongPressFired = false;
 const GRID_LONG_PRESS_MS = 420;
-const GRID_LONG_PRESS_MOVE_TOL = 12; // px ที่นิ้วขยับได้โดยไม่ยกเลิกการกดค้าง
+const GRID_LONG_PRESS_MOVE_TOL = 12;
 
 function clearGridLongPressTimer() {
     if (gridLongPressTimer) {
@@ -3486,7 +3688,6 @@ function toggleGridMaybe(sub, r, c) {
     saveCurrentCaseProgress();
 }
 
-// ตัวจับเวลา 420ms หรือ contextmenu ใครมาก่อนก็ทำงาน แต่ทำแค่ครั้งเดียวต่อการกดค้าง
 function fireGridLongPress(sub, r, c) {
     if (gridLongPressFired) return;
     gridLongPressFired = true;
@@ -3504,8 +3705,6 @@ function attachGridCellListeners() {
 
         cell.addEventListener('click', (e) => {
             if (gridLongPressFired) {
-                // click ที่เบราว์เซอร์ยิงตามหลังการกดค้าง ไม่ว่าจะช้าแค่ไหน
-                // (ช่องถูกวาดใหม่แล้ว click จึงมาตกที่ช่องใหม่ ต้องเช็กธงระดับโมดูล)
                 e.preventDefault();
                 gridLongPressFired = false;
                 return;
@@ -3547,9 +3746,9 @@ function attachGridCellListeners() {
         cell.addEventListener('contextmenu', (e) => {
             e.preventDefault();
             if (Date.now() - gridLastTouchAt < 1500) {
-                fireGridLongPress(sub, r, c);   // มาจากนิ้ว = นับเป็นการกดค้าง (ซ้ำจะถูกข้าม)
+                fireGridLongPress(sub, r, c);
             } else {
-                toggleGridMaybe(sub, r, c);     // คลิกขวาด้วยเมาส์
+                toggleGridMaybe(sub, r, c);
             }
         });
 
@@ -3566,7 +3765,7 @@ function attachGridCellListeners() {
         cell.addEventListener('touchend', (e) => {
             gridLastTouchAt = Date.now();
             clearGridLongPressTimer();
-            if (gridLongPressFired && e.cancelable) e.preventDefault(); // กัน click ตามมาตอนยกนิ้ว
+            if (gridLongPressFired && e.cancelable) e.preventDefault();
         }, { passive: false });
 
         cell.addEventListener('touchmove', (e) => {
@@ -3579,7 +3778,6 @@ function attachGridCellListeners() {
             }
         }, { passive: true });
 
-        // touchcancel: เคลียร์แค่ตัวจับเวลา ห้ามรีเซ็ตธงกดค้าง (นิ้วอาจยังค้างอยู่)
         cell.addEventListener('touchcancel', () => {
             clearGridLongPressTimer();
         }, { passive: true });
@@ -3616,7 +3814,6 @@ function checkAnswer() {
     const sIdx = parseInt(sVal, 10);
     const wIdx = parseInt(wVal, 10);
     const lIdx = parseInt(lVal, 10);
-    const sol = currentPuzzle.solution;
     const banner = document.getElementById('result-banner');
 
     banner.classList.remove('hidden');
@@ -3724,7 +3921,6 @@ function copyFullCaseShareText() {
     showToast("คัดลอกเนื้อเรื่อง ตัวละคร สถานที่ อาวุธ และเบาะแสครบชุดแล้ว!", "success");
 }
 
-// คัดลอกผลสรุปหลังไขคดีสำเร็จ เพื่อนำไปอวดเพื่อน (ใช้คำตอบที่ผู้เล่นเลือกจริงในช่องตอบ)
 function copyVictoryShareText() {
     if (!currentPuzzle) return;
     const p = currentPuzzle;
@@ -4167,6 +4363,9 @@ function renderAdminPuzzleList() {
                     <div class="text-slate-400 font-semibold">เฉลย:</div>
                     <div class="text-rose-400 truncate">• ฆาตกร: ${escapeHTML(solS)}</div>
                     <div class="text-amber-400 truncate">• อาวุธ: ${escapeHTML(solW)}</div>
+                    <div class="text-emerald-400 truncate">• สถานที่: ${escapeHTML(solL)}</div>
+                </div>
+            </div>
             <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-slate-800">
                 <button type="button" onclick="playThisCase('${escapeAttr(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold flex items-center space-x-1 transition">
                     <i data-lucide="play" class="w-3.5 h-3.5"></i>
@@ -4490,12 +4689,15 @@ function savePuzzleForm(e) {
     if (editId) {
         const idx = puzzles.findIndex(p => p.id === editId);
         if (idx !== -1) puzzles[idx] = puzzleObj;
-        delete savedProgressMap[editId];
-        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(savedProgressMap));
-        showToast("บันทึกการแก้ไขปริศนาแล้ว", "success");
+        showToast("บันทึกการแก้ไขเรียบร้อยแล้ว", "success");
     } else {
         puzzles.unshift(puzzleObj);
-        showToast("สร้างคดีปริศนาใหม่สำเร็จ!", "success");
+        showToast("เพิ่มคดีใหม่เข้าสู่ระบบแล้ว", "success");
+    }
+
+    const check = verifyPuzzleUniqueness(puzzleObj);
+    if (!check.ok) {
+        showToast("⚠️ บันทึกแล้ว แต่คำเตือนตรรกะ: " + check.reason + " (ควรแก้ไขเบาะแสให้ตอบได้แบบเดียว)", "warning");
     }
 
     savePuzzlesToStorage();
@@ -4506,45 +4708,82 @@ function savePuzzleForm(e) {
 
 function confirmDeletePuzzle(puzzleId) {
     if (puzzles.length <= 1) {
-        showToast("ต้องมีปริศนาเหลืออยู่ในระบบอย่างน้อย 1 คดี", "warning");
+        showToast("ไม่สามารถลบคดีสุดท้ายได้ ต้องเหลืออย่างน้อย 1 คดีในระบบ", "error");
         return;
     }
     const target = puzzles.find(p => p.id === puzzleId);
-    showModal(
-        "ยืนยันการลบปริศนา",
-        `คุณต้องการลบคดี "${target?.title}" ออกจากคลังปริศนาใช่หรือไม่?`,
-        () => {
+    showModal({
+        title: "ยืนยันการลบคดี",
+        message: `คุณต้องการลบคดี "${target?.title}" ออกจากระบบใช่หรือไม่?`,
+        confirmText: "ลบคดีนี้",
+        confirmClass: "bg-rose-600 hover:bg-rose-500 text-white",
+        onConfirm: () => {
             puzzles = puzzles.filter(p => p.id !== puzzleId);
+            solvedCases.delete(puzzleId);
+            delete savedProgressMap[puzzleId];
             savePuzzlesToStorage();
+            saveSolvedToStorage();
+            localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(savedProgressMap));
             updateProgressCounter();
             renderAdminPuzzleList();
-            showToast("ลบปริศนาเรียบร้อยแล้ว", "info");
+            showToast("ลบคดีเรียบร้อยแล้ว", "info");
         }
-    );
+    });
 }
 
-// ==================== IMPORT / EXPORT / RESET ====================
+function confirmResetDefaultPuzzles() {
+    showModal({
+        title: "รีเซ็ตข้อมูลทั้งหมด",
+        message: `ต้องการคืนค่าคดีมาตรฐานทั้ง ${getDefaultPuzzlesSafe().length} คดี (ง่าย/ปานกลาง/ยาก/ยากสุด) และล้างประวัติการบันทึกทั้งหมดใช่หรือไม่?`,
+        confirmText: "ยืนยันรีเซ็ต",
+        confirmClass: "bg-rose-600 hover:bg-rose-500 text-white",
+        onConfirm: () => {
+            puzzles = JSON.parse(JSON.stringify(getDefaultPuzzlesSafe()));
+            solvedCases.clear();
+            savedProgressMap = {};
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(SOLVED_STORAGE_KEY);
+            localStorage.removeItem(PROGRESS_STORAGE_KEY);
+            localStorage.removeItem(LAST_CASE_STORAGE_KEY);
+            updateProgressCounter();
+            renderAdminPuzzleList();
+            showToast(`คืนค่าคดีมาตรฐานครบ ${puzzles.length} คดีเรียบร้อยแล้ว`, "success");
+        }
+    });
+}
+
+function triggerDownloadJSON(dataObj, filename) {
+    const dataStr = JSON.stringify(dataObj, null, 2);
+    const blob = new Blob([dataStr], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
 function exportSinglePuzzleJSON(puzzleId) {
     const target = puzzles.find(p => p.id === puzzleId);
     if (!target) {
         showToast("ไม่พบข้อมูลคดีที่ต้องการส่งออก", "error");
         return;
     }
-    const dataStr = JSON.stringify([target], null, 2);
-    const blob = new Blob([dataStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const safeSlug = String(target.title || target.id)
-        .replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]+/g, '_')
+    const safeSlug = (target.title || 'case')
+        .replace(/[^a-zA-Z0-9ก-๙_-]+/g, '_')
         .replace(/^_+|_+$/g, '')
         .slice(0, 40) || 'case';
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `detective-${safeSlug}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast(`ส่งออกคดี "${target.title}" เรียบร้อยแล้ว`, "success");
+    const filename = `murdle_thai_${safeSlug}.json`;
+    triggerDownloadJSON(target, filename);
+    showToast(`ส่งออกไฟล์ "${filename}" เรียบร้อยแล้ว`, "success");
+}
+
+function exportPuzzlesJSON() {
+    const filename = `murdle_thai_all_${puzzles.length}_cases.json`;
+    triggerDownloadJSON(puzzles, filename);
+    showToast(`ส่งออกข้อมูลทั้ง ${puzzles.length} คดีเป็นไฟล์ JSON แล้ว`, "success");
 }
 
 function importPuzzlesJSON(event) {
@@ -4554,134 +4793,118 @@ function importPuzzlesJSON(event) {
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
-            const rawParsed = JSON.parse(e.target.result);
-            const importedList = Array.isArray(rawParsed)
-                ? rawParsed
-                : (rawParsed && typeof rawParsed === 'object' ? [rawParsed] : []);
+            const imported = JSON.parse(e.target.result);
+            const itemsToImport = Array.isArray(imported)
+                ? imported
+                : (imported && typeof imported === 'object' ? [imported] : null);
 
-            if (importedList.length === 0) {
-                throw new Error("รูปแบบไฟล์ JSON ไม่ถูกต้อง");
+            if (!itemsToImport || itemsToImport.length === 0) {
+                throw new Error("รูปแบบไฟล์ JSON ไม่ถูกต้อง (ต้องเป็นข้อมูลคดีหรือรายการคดี)");
             }
-            const isValid = importedList.every(item =>
-                item &&
-                item.title &&
-                Array.isArray(item.suspects) && item.suspects.length >= 3 && item.suspects.length <= 5 &&
-                Array.isArray(item.locations) && item.locations.length === item.suspects.length &&
-                Array.isArray(item.weapons) && item.weapons.length === item.suspects.length &&
-                Array.isArray(item.clues) &&
-                item.solution
+
+            const validItems = itemsToImport.filter(item =>
+                item && item.title &&
+                Array.isArray(item.suspects) && item.suspects.length >= 3 &&
+                Array.isArray(item.locations) && item.locations.length >= 3 &&
+                Array.isArray(item.weapons) && item.weapons.length >= 3 &&
+                Array.isArray(item.clues) && item.solution
             );
-            if (!isValid) {
-                throw new Error("ข้อมูลบางรายการมีจำนวนหมวดหมู่หรือโครงสร้างไม่ครบถ้วน");
+
+            if (validItems.length === 0) {
+                throw new Error("ไม่พบข้อมูลคดีที่ครบถ้วนสมบูรณ์ในไฟล์นี้");
             }
 
-            let addedCount = 0;
-            let updatedCount = 0;
-
-            importedList.forEach(item => {
-                const normalizedItem = {
-                    ...item,
-                    id: item.id || ('imported-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))
-                };
-                const existingIdx = puzzles.findIndex(p => p.id === normalizedItem.id);
+            if (validItems.length === 1 && !Array.isArray(imported)) {
+                const singleCase = validItems[0];
+                const existingIdx = puzzles.findIndex(p => p.id === singleCase.id);
                 if (existingIdx !== -1) {
-                    puzzles[existingIdx] = normalizedItem;
-                    updatedCount++;
+                    puzzles[existingIdx] = singleCase;
                 } else {
-                    puzzles.unshift(normalizedItem);
-                    addedCount++;
+                    puzzles.unshift(singleCase);
                 }
-            });
-
-            savePuzzlesToStorage();
-            updateProgressCounter();
-            populatePuzzleSelector();
-            renderAdminPuzzleList();
-
-            const summaryParts = [];
-            if (addedCount > 0) summaryParts.push(`เพิ่มใหม่ ${addedCount} คดี`);
-            if (updatedCount > 0) summaryParts.push(`อัปเดต ${updatedCount} คดี`);
-            showToast(`นำเข้าปริศนาสำเร็จ (${summaryParts.join(', ')})!`, "success");
+                savePuzzlesToStorage();
+                updateProgressCounter();
+                renderAdminPuzzleList();
+                showToast(`นำเข้าคดี "${singleCase.title}" สำเร็จแล้ว`, "success");
+            } else {
+                puzzles = validItems;
+                savePuzzlesToStorage();
+                updateProgressCounter();
+                renderAdminPuzzleList();
+                showToast(`นำเข้าชุดคดีจำนวน ${validItems.length} คดีสำเร็จ`, "success");
+            }
         } catch (err) {
-            showToast("นำเข้าไม่สำเร็จ: " + err.message, "error");
+            showToast(`นำเข้าล้มเหลว: ${err.message}`, "error");
+        } finally {
+            event.target.value = '';
         }
-        event.target.value = '';
     };
     reader.readAsText(file);
 }
 
-function confirmResetDefault() {
-    showModal(
-        "คืนค่าปริศนาเริ่มต้นทั้งหมด",
-        "การดำเนินการนี้จะรีเซ็ตคลังคดีกลับไปเป็น 200 คดีมาตรฐาน (รวมระดับง่าย ปานกลาง ยาก และยากสุด) และล้างสถานะการผ่านด่านทั้งหมด ยืนยันหรือไม่?",
-        () => {
-            puzzles = JSON.parse(JSON.stringify(getDefaultPuzzlesSafe()));
-            solvedCases.clear();
-            savedProgressMap = {};
-            savePuzzlesToStorage();
-            saveSolvedToStorage();
-            localStorage.removeItem(PROGRESS_STORAGE_KEY);
-            updateProgressCounter();
-            renderAdminPuzzleList();
-            showToast("คืนค่าปริศนาเริ่มต้น 200 คดีแล้ว", "info");
-        }
-    );
-}
+// ==================== UI HELPERS: MODAL, TOAST & ESCAPE ====================
+function showModal({ title, message, confirmText, confirmClass, onConfirm }) {
+    const overlay = document.getElementById('modal-overlay');
+    const titleEl = document.getElementById('modal-title');
+    const msgEl = document.getElementById('modal-message');
+    const actionsEl = document.getElementById('modal-actions');
 
-// ==================== UI HELPERS (TOAST & MODAL) ====================
-function showToast(message, type = "info") {
-    const container = document.getElementById('toast-container');
-    const toast = document.createElement('div');
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    actionsEl.innerHTML = '';
 
-    const colors = {
-        success: "bg-emerald-600 text-white border-emerald-400",
-        error: "bg-rose-600 text-white border-rose-400",
-        warning: "bg-amber-500 text-slate-950 border-amber-300",
-        info: "bg-slate-800 text-white border-slate-600"
-    };
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition';
+    cancelBtn.textContent = 'ยกเลิก';
+    cancelBtn.onclick = hideModal;
 
-    toast.className = `${colors[type] || colors.info} border px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center space-x-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
-    toast.textContent = message;
-
-    container.appendChild(toast);
-    requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-    });
-
-    setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-    }, 3200);
-}
-
-function showModal(title, message, onConfirm) {
-    const modal = document.getElementById('custom-modal');
-    document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-message').textContent = message;
-
-    const btnCancel = document.getElementById('modal-btn-cancel');
-    const btnConfirm = document.getElementById('modal-btn-confirm');
-
-    btnCancel.onclick = hideModal;
-    btnConfirm.onclick = () => {
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${confirmClass}`;
+    confirmBtn.textContent = confirmText;
+    confirmBtn.onclick = () => {
         hideModal();
         if (onConfirm) onConfirm();
     };
 
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    refreshIcons();
+    actionsEl.appendChild(cancelBtn);
+    actionsEl.appendChild(confirmBtn);
+
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
 }
 
 function hideModal() {
-    const modal = document.getElementById('custom-modal');
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    const overlay = document.getElementById('modal-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+}
+
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+
+    const styles = {
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        error: 'bg-rose-900/95 border-rose-500 text-rose-100',
+        warning: 'bg-amber-900/95 border-amber-500 text-amber-100',
+        info: 'bg-slate-800/95 border-slate-600 text-slate-100'
+    };
+
+    toast.className = `pointer-events-auto border px-3.5 py-2 rounded-xl shadow-2xl text-xs font-medium flex items-center space-x-2 max-w-xs sm:max-w-sm ${styles[type] || styles.info}`;
+    toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+    }, 3000);
 }
 
 function escapeHTML(str) {
-    if (!str) return '';
+    if (str === null || str === undefined) return '';
     return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
