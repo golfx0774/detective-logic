@@ -74,261 +74,135 @@
 
                 <!-- Prev / Dropdown / Next -->
                 <div class="flex items-center gap-1 w-full sm:w-auto sm:flex-1 min-w-[180px]">
-                    <button type="button" onclick="navigateCase(-1)" class="p-1.5 sm:p-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg text-slate-300 transition shrink-0" title="คดีก่อนหน้า">
-                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    <button type="button" onclick="navigateCase(-1)" class="p-1.5 sm:p-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-lg transition shrink-0" title="คดีก่อนหน้า">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
                     </button>
-                    <select id="puzzle-selector" onchange="loadSelectedPuzzle()" class="flex-1 min-w-0 truncate bg-slate-900 border border-slate-700 text-white rounded-lg px-2 py-1.5 sm:py-1 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-500">
-                    </select>
-                    <button type="button" onclick="navigateCase(1)" class="p-1.5 sm:p-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg text-slate-300 transition shrink-0" title="คดีถัดไป">
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                    </button>
-                    <button type="button" onclick="pickRandomUnsolved()" class="flex items-center space-x-1 bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-medium transition shrink-0" title="สุ่มคดีที่ยังไม่เคยไข">
-                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">สุ่ม</span>
+                    <select id="puzzle-selector" onchange="loadSelectedPuzzle()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-white rounded-lg px-2 py-1.5 sm:py-1 text-xs font-medium focus:outline-none focus:border-amber-500 truncate"></select>
+                    <button type="button" onclick="navigateCase(1)" class="p-1.5 sm:p-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 rounded-lg transition shrink-0" title="คดีถัดไป">
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
+
+                <button type="button" onclick="pickRandomUnsolved()" class="bg-indigo-600/80 hover:bg-indigo-500 text-white px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold flex items-center space-x-1 shrink-0 transition" title="สุ่มคดีที่ยังไม่ผ่าน">
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">สุ่ม</span>
+                </button>
             </div>
 
-            <!-- Right Status & Mode Switch -->
-            <div class="order-2 lg:order-3 flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-                <button type="button" onclick="openHowToPlayModal()" class="flex items-center space-x-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-bold transition shrink-0 shadow-sm" title="ดูคู่มือวิธีเล่นครบทุกฟังก์ชัน">
-                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">คู่มือวิธีเล่น</span>
-                    <span class="sm:hidden">คู่มือ</span>
+            <!-- Right Status & Utilities -->
+            <div class="flex items-center space-x-1.5 shrink-0 order-2 lg:order-3">
+                <button type="button" onclick="openStatsModal()" class="flex items-center space-x-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 px-2 py-1 rounded-lg text-[11px] transition" title="ดูสถิติและยศนักสืบ">
+                    <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span id="progress-counter" class="font-bold text-amber-400">0 / 200</span>
                 </button>
-                <button type="button" id="btn-sound-toggle" onclick="toggleSound()" class="p-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition shrink-0" title="เปิด/ปิดเอฟเฟกต์เสียง">
-                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+
+                <button type="button" onclick="openHowToPlayModal()" class="flex items-center space-x-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 px-2 py-1 rounded-lg text-[11px] font-bold transition" title="คู่มือวิธีเล่น">
+                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">วิธีเล่น</span>
                 </button>
-                <span id="autosave-indicator" class="hidden xl:flex items-center space-x-1 text-[11px] text-emerald-400 bg-emerald-950/70 border border-emerald-700/50 px-2 py-1 rounded-lg">
+
+                <button type="button" onclick="copyFullCaseShareText()" class="flex items-center space-x-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[11px] font-medium transition" title="คัดลอกเนื้อเรื่อง ตัวละคร สถานที่ อาวุธ และเบาะแสทั้งหมด">
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span class="hidden xl:inline">คัดลอกโจทย์</span>
+                </button>
+
+                <button type="button" id="btn-sound-toggle" onclick="toggleSound()" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition" title="เปิด/ปิดเอฟเฟกต์เสียง">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-400"></i>
+                </button>
+
+                <span id="autosave-indicator" class="hidden xl:flex items-center space-x-1 bg-emerald-950/90 border border-emerald-700/70 px-2 py-1 rounded-lg text-[10px] text-emerald-300 transition" title="บันทึกความคืบหน้าอัตโนมัติ">
                     <i data-lucide="cloud-check" class="w-3 h-3"></i>
-                    <span>เซฟอัตโนมัติ</span>
+                    <span>บันทึกแล้ว</span>
                 </span>
-                <button type="button" onclick="openStatsModal()" class="text-xs font-semibold text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2 sm:px-2.5 py-1 rounded-lg flex items-center space-x-1 transition cursor-pointer" title="ดูยศนักสืบและสถิติความคืบหน้า">
-                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                    <span id="progress-counter">0 / 200</span>
+
+                <button type="button" id="btn-mode-play" onclick="switchMode('play')" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 items-center space-x-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>กลับหน้าเล่นเกม</span>
                 </button>
-                <button type="button" id="btn-copy-share-case" onclick="copyFullCaseShareText()" class="p-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-lg transition shrink-0 shadow-sm" title="คัดลอกแชร์ข้อมูลคดีนี้" aria-label="คัดลอกแชร์ข้อมูล">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" id="btn-mode-play" onclick="switchMode('play')" class="hidden items-center space-x-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition">
-                    <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
-                    <span>กลับหน้าเกม</span>
-                </button>
-                <button type="button" onclick="requestAdminAccess()" class="text-slate-500 hover:text-amber-400 p-1.5 sm:p-1 rounded transition" title="จัดการคลังคดี (ผู้ดูแลระบบ)">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
+                <button type="button" id="btn-mode-admin" onclick="requestAdminAccess()" class="p-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition" title="จัดการคลังปริศนา (Admin)">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Notification Toast -->
-    <div id="toast-container" class="fixed bottom-3 right-3 z-50 flex flex-col space-y-1.5 pointer-events-none"></div>
-
-    <!-- Custom Modal for Alerts/Confirmations -->
-    <div id="custom-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
-            <div class="flex items-center space-x-3 mb-3">
-                <div id="modal-icon" class="p-2 rounded-full"></div>
-                <h3 id="modal-title" class="text-lg font-bold text-white">แจ้งเตือน</h3>
-            </div>
-            <p id="modal-message" class="text-slate-300 text-sm mb-5 leading-relaxed"></p>
-            <div class="flex justify-end space-x-2">
-                <button type="button" id="modal-btn-cancel" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-medium hidden">ยกเลิก</button>
-                <button type="button" id="modal-btn-confirm" class="px-4 py-1.5 rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 text-xs font-bold">ตกลง</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== DETECTIVE RANK & STATS MODAL ==================== -->
-    <div id="stats-modal" onclick="if(event.target===this) closeStatsModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col p-4 sm:p-5 shadow-2xl space-y-3 overflow-hidden">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
-                <div class="flex items-center space-x-2.5">
-                    <div class="bg-amber-500/20 text-amber-400 p-2 rounded-xl border border-amber-500/40">
-                        <i data-lucide="award" class="w-5 h-5"></i>
-                    </div>
+    <!-- ==================== HOW TO PLAY VISUAL GUIDE MODAL ==================== -->
+    <div id="how-to-play-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 border border-amber-500/60 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <span class="bg-amber-500 text-slate-950 p-1.5 rounded-lg">
+                        <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                    </span>
                     <div>
-                        <h3 class="text-base font-bold text-white">ทำเนียบยศและสถิตินักสืบ</h3>
-                        <p class="text-[11px] text-slate-400">ความคืบหน้าในการปิดคดีทั้งหมด</p>
+                        <h3 class="text-sm sm:text-base font-bold text-amber-400">คู่มือการสืบสวน & กติกาเกมนักสืบตรรกะ</h3>
+                        <p class="text-[11px] text-slate-400">เรียนรู้วิธีใช้ตารางวิเคราะห์ การปักหมุดการ์ด และการจับโกหกใน 1 นาที</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeStatsModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" onclick="closeHowToPlayModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <div id="stats-modal-body" class="space-y-3 text-xs overflow-y-auto dark-scroll flex-1 pr-1"></div>
+            <div class="flex bg-slate-950/70 border-b border-slate-800 px-3 pt-2 gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                <button type="button" onclick="switchGuideTab(0)" id="guide-tab-btn-0" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-amber-500 text-slate-950 transition whitespace-nowrap">1. เป้าหมาย & กฎเหล็ก</button>
+                <button type="button" onclick="switchGuideTab(1)" id="guide-tab-btn-1" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">2. วิธีลงตาราง & เครื่องมือ</button>
+                <button type="button" onclick="switchGuideTab(2)" id="guide-tab-btn-2" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">3. ตัวอย่างการไขคดีจริง</button>
+                <button type="button" onclick="switchGuideTab(3)" id="guide-tab-btn-3" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">4. ด่านคำให้การลวง & AI</button>
+            </div>
 
-            <div class="flex justify-between items-center pt-2 border-t border-slate-800 shrink-0">
-                <button type="button" onclick="closeStatsModal(); pickRandomUnsolved();" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-1.5 transition">
-                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                    <span>สุ่มคดีที่ยังไม่ผ่าน</span>
+            <div id="guide-modal-body" class="p-4 overflow-y-auto dark-scroll flex-1 text-xs sm:text-sm text-slate-200 space-y-4 leading-relaxed"></div>
+
+            <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between shrink-0">
+                <button type="button" id="guide-prev-btn" onclick="navigateGuideTab(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1 transition">
+                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                    <span>ก่อนหน้า</span>
                 </button>
-                <button type="button" onclick="closeStatsModal()" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
-                    ปิดหน้าต่าง
-                </button>
+                <div class="flex space-x-1.5" id="guide-step-dots"></div>
+                <div class="flex items-center space-x-2">
+                    <button type="button" id="guide-next-btn" onclick="navigateGuideTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1 transition">
+                        <span>ถัดไป</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="closeHowToPlayModal()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                        เริ่มสืบสวนเลย!
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- ==================== AI CASE GENERATOR MODAL ==================== -->
-    <div id="ai-generator-modal" onclick="if(event.target===this) closeAIGeneratorModal()" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
-        <div class="bg-slate-900 border border-indigo-500/50 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between border-b border-slate-800 px-4 sm:px-5 py-3 shrink-0 bg-slate-950/70">
+    <!-- ==================== CASE SOLUTION & LOGIC WALKTHROUGH MODAL ==================== -->
+    <div id="solution-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 border border-rose-500/60 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
                 <div class="flex items-center space-x-2 min-w-0">
-                    <div class="bg-indigo-600 text-white p-1.5 rounded-lg shrink-0">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    </div>
+                    <span class="bg-rose-600 text-white p-1.5 rounded-lg shrink-0">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </span>
                     <div class="min-w-0">
-                        <h3 class="text-sm sm:text-base font-bold text-indigo-300 truncate">สร้างคดีปริศนาใหม่ด้วย AI (Gemini)</h3>
-                        <p class="text-[11px] text-slate-400 truncate">กำหนดตัวละคร สถานที่ อาวุธ เนื้อเรื่องย่อ หรือฆาตกรเองได้ (เว้นว่างให้ AI คิดเพิ่มได้)</p>
+                        <h3 id="solution-modal-title" class="text-sm sm:text-base font-bold text-rose-400 truncate">แฟ้มเฉลยคดีและแนวคิดวิเคราะห์</h3>
+                        <p class="text-[11px] text-slate-400 truncate">สรุปคำตอบที่ถูกต้อง ตารางความสัมพันธ์ทั้งหมด และวิธีคิดทีละเบาะแส</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeAIGeneratorModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 shrink-0">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button type="button" onclick="closeSolutionModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <div class="p-4 sm:p-5 overflow-y-auto dark-scroll flex-1 space-y-3 text-xs">
-                <div class="bg-slate-950/90 border border-slate-700 rounded-xl p-3 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label class="font-bold text-amber-400">Gemini API Key (เก็บเฉพาะในเครื่องคุณ)</label>
-                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-400 hover:underline">รับคีย์ฟรีที่นี่ ↗</a>
-                    </div>
-                    <input type="password" id="ai-api-key-input" placeholder="วางรหัส AIzaSy... ที่นี่" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-indigo-400">
-                    <p class="text-[10px] text-slate-400">* ปลอดภัยสำหรับ GitHub Pages คีย์จะถูกบันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น</p>
-                </div>
+            <div id="solution-modal-body" class="p-4 overflow-y-auto dark-scroll flex-1 space-y-4 text-xs sm:text-sm text-slate-200"></div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                    <div>
-                        <label class="block font-bold text-slate-200 mb-1">ระดับความยากที่ต้องการ</label>
-                        <select id="ai-gen-difficulty" onchange="updateAIDifficultyHint()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-400">
-                            <option value="easy">🟢 ง่าย (3x3 — อย่างละ 3 รายการ)</option>
-                            <option value="medium">🟡 ปานกลาง (4x4 — อย่างละ 4 รายการ)</option>
-                            <option value="hard">🔴 ยาก (5x5 — อย่างละ 5 รายการ)</option>
-                            <option value="extreme">🟣 ยากสุด (5x5 + คำให้การลวง)</option>
-                        </select>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <div>
-                            <label class="block font-bold text-slate-200 mb-1">ธีมหรือฉากหลังของคดี <span class="text-slate-400 font-normal">(ไม่บังคับ)</span></label>
-                            <input type="text" id="ai-gen-theme" placeholder="เช่น คดีลับบนขบวนรถไฟด่วน, คฤหาสน์กลางพายุ..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-indigo-400">
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" onclick="setAIThemePreset('ฆาตกรรมในโรงภาพยนตร์รอบดึก')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🎬 โรงภาพยนตร์</button>
-                            <button type="button" onclick="setAIThemePreset('คดีลับบนขบวนรถไฟด่วนสายเหนือ')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🚂 รถไฟด่วน</button>
-                            <button type="button" onclick="setAIThemePreset('ปริศนาในพิพิธภัณฑ์หุ่นขี้ผึ้ง')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🏛️ พิพิธภัณฑ์</button>
-                            <button type="button" onclick="setAIThemePreset('เงามรณะบนเรือสำราญกลางทะเล')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🛳️ เรือสำราญ</button>
-                            <button type="button" onclick="setAIThemePreset('ปริศนาในโรงพยาบาลยามวิกาล')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🏥 โรงพยาบาล</button>
-                            <button type="button" onclick="setAIThemePreset('ฆาตกรรมในโรงแรมหรูกลางเมือง')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🏨 โรงแรม</button>
-                        </div>
-                        <div class="flex justify-end pt-0.5">
-                            <button type="button" onclick="clearAICustomFields()" class="inline-flex items-center space-x-1 text-[10px] text-slate-400 hover:text-rose-300 underline">
-                                <span>ล้างช่องกำหนดเองทั้งหมด</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-slate-950/75 border border-indigo-500/30 rounded-xl p-3 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-1 border-b border-slate-800 pb-1.5">
-                        <span class="font-bold text-indigo-300 text-xs flex items-center space-x-1">
-                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                            <span>กำหนดรายละเอียดเอง (ใส่หรือไม่ใส่ก็ได้)</span>
-                        </span>
-                        <span id="ai-diff-count-hint" class="text-[10px] text-slate-400">ระดับง่ายใช้ 3 รายการ (หากใส่ไม่ครบ AI จะคิดเพิ่มให้ครบ)</span>
-                    </div>
-
-                    <div>
-                        <label for="ai-gen-story" class="block font-semibold text-slate-200 mb-1">
-                            📖 เนื้อเรื่องย่อๆ <span class="text-slate-400 font-normal">(เว้นว่างได้)</span>
-                        </label>
-                        <textarea id="ai-gen-story" rows="2" placeholder="เช่น งานเลี้ยงฉลองครบรอบบริษัท จู่ๆ ไฟดับลงและพบผู้จัดการนอนหมดสติอยู่..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-indigo-400"></textarea>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                            <label for="ai-gen-suspects" class="block font-semibold text-rose-300 mb-1">
-                                🕵️ ผู้ต้องสงสัย <span class="text-slate-400 font-normal">(คั่นด้วยเครื่องหมาย , )</span>
-                            </label>
-                            <input type="text" id="ai-gen-suspects" placeholder="เช่น เชฟเอก, คุณหญิงดาว, บอดี้การ์ดป้อง" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-rose-400">
-                        </div>
-
-                        <div>
-                            <label for="ai-gen-killer" class="block font-semibold text-rose-400 mb-1">
-                                🎯 ฆาตกร <span class="text-slate-400 font-normal">(จะใส่หรือไม่ใส่ก็ได้)</span>
-                            </label>
-                            <input type="text" id="ai-gen-killer" placeholder="เว้นว่างให้ AI สุ่ม หรือระบุชื่อฆาตกร..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-rose-400">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                            <label for="ai-gen-locations" class="block font-semibold text-emerald-300 mb-1">
-                                📍 สถานที่ <span class="text-slate-400 font-normal">(คั่นด้วยเครื่องหมาย , )</span>
-                            </label>
-                            <input type="text" id="ai-gen-locations" placeholder="เช่น ห้องครัว, ห้องสมุด, สวนหลังบ้าน" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-400">
-                        </div>
-
-                        <div>
-                            <label for="ai-gen-weapons" class="block font-semibold text-amber-300 mb-1">
-                                🗡️ อาวุธ <span class="text-slate-400 font-normal">(คั่นด้วยเครื่องหมาย , )</span>
-                            </label>
-                            <input type="text" id="ai-gen-weapons" placeholder="เช่น เชิงเทียนเงิน, มีดพก, เชือกไนลอน" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-amber-400">
-                        </div>
-                    </div>
-                </div>
-
-                <label class="flex items-center space-x-2 cursor-pointer pt-0.5">
-                    <input type="checkbox" id="ai-auto-save-check" checked class="rounded border-slate-600 text-indigo-500 focus:ring-0">
-                    <span class="text-slate-300">บันทึกเข้าคลังคดีทันทีหลังสร้างเสร็จ (หากไม่ติ๊ก จะเปิดในฟอร์มให้ตรวจสอบก่อน)</span>
-                </label>
-            </div>
-
-            <div class="flex justify-end space-x-2 px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-950/70 shrink-0">
-                <button type="button" onclick="closeAIGeneratorModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">ยกเลิก</button>
-                <button type="button" id="btn-run-ai-gen" onclick="generateCaseWithAI()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-lg transition">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>เริ่มสร้างคดีด้วย AI</span>
+            <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="applySolutionToGrid(false)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1.5 transition">
+                    <i data-lucide="grid-2x2-check" class="w-3.5 h-3.5"></i>
+                    <span>นำคำตอบเพิ่มเข้าตารางวิเคราะห์ (✓/✗)</span>
                 </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== CASE SOLUTION & WALKTHROUGH MODAL ("ปิดคดีไม่ลง") ==================== -->
-    <div id="solution-modal" onclick="if(event.target===this) closeSolutionModal()" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
-        <div class="bg-slate-900 border border-rose-500/50 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            
-            <div class="bg-slate-950 border-b border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between shrink-0 gap-2">
-                <div class="flex items-center space-x-2.5 min-w-0">
-                    <div class="bg-rose-600 text-white p-1.5 rounded-lg shrink-0 shadow">
-                        <i data-lucide="key-round" class="w-4 h-4 stroke-[2.5]"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 id="solution-modal-title" class="text-xs sm:text-base font-bold text-rose-400 truncate">แฟ้มเฉลยและแนวคิดวิเคราะห์คดี</h3>
-                        <p id="solution-modal-subtitle" class="text-[10px] sm:text-[11px] text-slate-400 truncate">สรุปตัวตนฆาตกร ผู้บริสุทธิ์ทุกคน และการเชื่อมโยงเบาะแสทีละข้อ</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeSolutionModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition shrink-0">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div id="solution-modal-body" class="p-4 sm:p-5 overflow-y-auto dark-scroll flex-1 space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
-
-            <div class="bg-slate-950 border-t border-slate-800 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <span class="text-[11px] text-slate-400 hidden xl:inline">💡 กดปุ่มด้านขวาเพื่อส่งเฉลยเข้าตารางวิเคราะห์ ✓/✗ หรือกรอกคำตอบอัตโนมัติ</span>
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 ml-auto">
-                    <button type="button" onclick="applySolutionToGrid(false)" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 text-xs font-bold flex items-center space-x-1 transition" title="เติมเครื่องหมาย ✓ และ ✗ ของเฉลยทั้งหมดลงในตารางวิเคราะห์">
-                        <i data-lucide="grid-2x2-check" class="w-3.5 h-3.5"></i>
-                        <span>นำคำตอบใส่ในตาราง ✓/✗</span>
-                    </button>
-                    <button type="button" onclick="applySolutionToGrid(true)" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 text-xs font-bold flex items-center space-x-1 transition" title="เติมคำตอบลงทั้งในตารางวิเคราะห์และช่องเลือกคำตอบ 3 ข้อ">
+                <div class="flex items-center space-x-2 ml-auto">
+                    <button type="button" onclick="applySolutionToDropdowns()" class="px-3 py-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white text-xs font-bold flex items-center space-x-1.5 transition">
                         <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-                        <span>ใส่ตาราง + กรอกคำตอบ</span>
+                        <span>ใส่ตาราง + ช่องตอบ 3 ข้อ</span>
                     </button>
-                    <button type="button" onclick="closeSolutionModal()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                    <button type="button" onclick="closeSolutionModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
                         ปิดหน้าต่าง
                     </button>
                 </div>
@@ -336,529 +210,596 @@
         </div>
     </div>
 
-    <!-- ==================== DETAILED VISUAL HOW-TO-PLAY MODAL ==================== -->
-    <div id="how-to-play-modal" onclick="if(event.target===this) closeHowToPlayModal()" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            
-            <div class="bg-slate-950 border-b border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between shrink-0 gap-2">
-                <div class="flex items-center space-x-2.5 min-w-0">
-                    <div class="bg-amber-500 text-slate-950 p-1.5 rounded-lg shrink-0">
-                        <i data-lucide="book-open" class="w-4 h-4 stroke-[2.5]"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-xs sm:text-base font-bold text-amber-400 truncate">คู่มือการเล่นนักสืบตรรกะ (ฉบับจับมือทำ & คู่มือปุ่มครบทุกฟังก์ชัน)</h3>
-                        <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">เรียนรู้กติกา ปักหมุดการ์ด ตาราง ✗ ✓ ? หมึกทดสีม่วง และระบบสร้างคดีด้วย AI</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeHowToPlayModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition shrink-0">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="bg-slate-900 border-b border-slate-800 px-2.5 sm:px-3 pt-2 flex space-x-1.5 overflow-x-auto no-scrollbar shrink-0">
-                <button type="button" id="guide-tab-btn-0" onclick="switchGuideTab(0)" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-amber-500 text-slate-950 transition whitespace-nowrap">
-                    1. เป้าหมาย, หน้าจอ & ปักหมุดการ์ด
-                </button>
-                <button type="button" id="guide-tab-btn-1" onclick="switchGuideTab(1)" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">
-                    2. วิธีใช้ตาราง ✗ ✓ ? & ปุ่มช่วยเล่น
-                </button>
-                <button type="button" id="guide-tab-btn-2" onclick="switchGuideTab(2)" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">
-                    3. ตัวอย่างไขคดีจริงทีละขั้น
-                </button>
-                <button type="button" id="guide-tab-btn-3" onclick="switchGuideTab(3)" class="px-3 py-2 rounded-t-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition whitespace-nowrap">
-                    4. ด่านยากสุด, หมึกทด & Admin AI
-                </button>
-            </div>
-
-            <div id="guide-modal-body" class="p-4 sm:p-5 overflow-y-auto dark-scroll flex-1 space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
-
-            <div class="bg-slate-950 border-t border-slate-800 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
-                <button type="button" id="guide-prev-btn" onclick="navigateGuideTab(-1)" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center space-x-1 transition">
-                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">ย้อนกลับ</span>
-                </button>
-
-                <div class="flex items-center space-x-1.5" id="guide-step-dots">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
-                </div>
-
-                <div class="flex items-center space-x-1.5 sm:space-x-2">
-                    <button type="button" id="guide-next-btn" onclick="navigateGuideTab(1)" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center space-x-1 transition">
-                        <span>ถัดไป</span>
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                    </button>
-                    <button type="button" onclick="closeHowToPlayModal()" class="px-3 sm:px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
-                        เริ่มเล่น!
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Secret Admin Password Modal -->
-    <div id="admin-auth-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <!-- ==================== DETECTIVE STATS & RANK MODAL ==================== -->
+    <div id="stats-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <div class="flex items-center space-x-2 text-amber-400">
-                    <i data-lucide="lock" class="w-4 h-4"></i>
-                    <h3 class="text-base font-bold">ยืนยันตัวตนผู้ดูแลระบบ</h3>
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="text-base font-bold text-white">ทำเนียบยศและสถิตินักสืบ</h3>
                 </div>
-                <button type="button" onclick="closeAdminAuthModal()" class="text-slate-400 hover:text-white">
+                <button type="button" onclick="closeStatsModal()" class="text-slate-400 hover:text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
+            <div id="stats-modal-body" class="space-y-3 text-xs text-slate-200"></div>
+            <button type="button" onclick="closeStatsModal()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2 rounded-xl text-xs transition">
+                ปิดหน้าต่าง
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN AUTHENTICATION MODAL ==================== -->
+    <div id="admin-auth-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 rounded-full bg-amber-500/20 text-amber-400">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-white">ยืนยันสิทธิ์ผู้ดูแลระบบ</h3>
+                    <p class="text-xs text-slate-400">กรุณากรอกรหัสผ่านเพื่อเข้าจัดการคลังปริศนา</p>
+                </div>
+            </div>
             <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
                 <div>
-                    <label class="block text-xs text-slate-400 mb-1">กรอกรหัสผ่านเพื่อเข้าสู่ระบบจัดการปริศนา</label>
-                    <input type="password" id="admin-pass-input" inputmode="numeric" autocomplete="off" required placeholder="••••••" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-center text-lg tracking-[0.4em] text-white focus:outline-none focus:border-amber-500">
-                    <p id="admin-auth-error" class="text-xs text-rose-400 mt-1 hidden text-center">รหัสผ่านไม่ถูกต้อง</p>
+                    <input type="password" id="admin-pass-input" inputmode="numeric" placeholder="กรอกรหัสผ่าน..." required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 tracking-widest">
+                    <p id="admin-auth-error" class="text-xs text-rose-400 mt-1.5 hidden">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
                 </div>
                 <div class="flex justify-end space-x-2 pt-1">
-                    <button type="button" onclick="closeAdminAuthModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">ยกเลิก</button>
-                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">เข้าสู่ระบบ</button>
+                    <button type="button" onclick="closeAdminAuthModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">ยกเลิก</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">เข้าสู่ระบบ</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== SINGLE-SCREEN PLAYER VIEW ==================== -->
-    <main id="view-play" class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-2 sm:p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5 pb-6 lg:pb-2.5">
-        
-        <!-- COLUMN 1 (Left 3 cols): FULL STORY ON TOP + PINNABLE DOSSIER CARDS -->
-        <section class="lg:col-span-3 dossier-panel rounded-xl flex flex-col lg:min-h-0 shadow-lg overflow-hidden">
-            <div class="bg-amber-200/70 border-b border-amber-300 px-3 py-2 shrink-0">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 id="case-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">1. คดีปริศนา...</h2>
-                    <span id="puzzle-status-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] font-semibold shrink-0">
-                        กำลังสืบสวน
-                    </span>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-1 mt-1">
-                    <div class="flex items-center space-x-1.5">
-                        <span id="case-difficulty-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            🟢 ง่าย (3x3)
-                        </span>
-                        <span id="case-step-tier-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/10 text-slate-800 border border-slate-400/40">
-                            ระดับความซับซ้อน 1/10
-                        </span>
+    <!-- ==================== AI CASE GENERATOR MODAL (GEMINI API) ==================== -->
+    <div id="ai-generator-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 border border-indigo-500/60 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2">
+                    <div class="p-2 rounded-lg bg-indigo-500/20 text-indigo-400">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
                     </div>
-                    <span id="case-grid-size-label" class="text-[11px] font-semibold text-slate-600">
-                        ผู้ต้องสงสัย 3 • สถานที่ 3 • อาวุธ 3
-                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white">สร้างคดีใหม่ด้วย AI (Gemini)</h3>
+                        <p class="text-[11px] text-slate-400">กำหนดธีม เนื้อเรื่อง ตัวละคร สถานที่ อาวุธ หรือให้ AI คิดให้ทั้งหมด</p>
+                    </div>
                 </div>
+                <button type="button" onclick="closeAIGeneratorModal()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
-            <div id="case-story-box" class="bg-amber-50 border-b border-amber-300/90 px-3 py-2 shrink-0">
-                <div class="flex items-center justify-between gap-1 text-amber-900 font-bold text-[11px] mb-0.5">
-                    <div class="flex items-center space-x-1.5">
-                        <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
-                        <span>แฟ้มบันทึกเหตุการณ์ (บทนำคดี)</span>
+            <div class="p-4 overflow-y-auto dark-scroll flex-1 space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">Gemini API Key <span class="text-rose-400">*</span></label>
+                        <input type="password" id="ai-api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <p class="text-[10px] text-slate-500 mt-0.5">บันทึกในเครื่องของคุณเท่านั้น ไม่ส่งไปเซิร์ฟเวอร์อื่น</p>
                     </div>
-                    <span class="text-[10px] font-normal text-amber-800/80 hidden sm:inline">แตะการ์ดด้านล่างเพื่อปักหมุด 📌</span>
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">ระดับความยากของคดี</label>
+                        <select id="ai-gen-difficulty" onchange="updateAIDifficultyHint()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <option value="easy">🟢 ง่าย (3x3 — 3 รายการ)</option>
+                            <option value="medium">🟡 ปานกลาง (4x4 — 4 รายการ)</option>
+                            <option value="hard">🔴 ยาก (5x5 — 5 รายการ)</option>
+                            <option value="extreme">🟣 ยากสุด (5x5 + คำให้การลวง 1 คน)</option>
+                        </select>
+                        <p id="ai-diff-count-hint" class="text-[10px] text-indigo-300 mt-0.5">ระดับง่ายใช้ 3 รายการ (หากใส่ไม่ครบ AI จะคิดเพิ่มให้ครบ)</p>
+                    </div>
                 </div>
-                <p id="case-story-text" class="text-xs text-slate-800 leading-relaxed whitespace-pre-line"></p>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="font-semibold text-slate-300">ธีม / ฉากหลังของคดี <span class="text-slate-500 font-normal">(ไม่บังคับ)</span></label>
+                        <button type="button" onclick="clearAICustomFields()" class="text-[10px] text-slate-400 hover:text-amber-300 underline">ล้างช่องกำหนดเองทั้งหมด</button>
+                    </div>
+                    <input type="text" id="ai-gen-theme" placeholder="เช่น คดีฆาตกรรมในงานเลี้ยงหน้ากากเวนิส หรือ พิมพ์ธีมที่ต้องการ..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <div class="flex flex-wrap gap-1 mt-1.5">
+                        <button type="button" onclick="setAIThemePreset('คดีปริศนาบนรถไฟด่วนสายเหนือกลางพายุหิมะ')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🚂 รถไฟด่วน</button>
+                        <button type="button" onclick="setAIThemePreset('คดีฆาตกรรมในพิพิธภัณฑ์อียิปต์โบราณยามค่ำคืน')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🏛️ พิพิธภัณฑ์</button>
+                        <button type="button" onclick="setAIThemePreset('คดีลึกลับในกองถ่ายภาพยนตร์สยองขวัญ')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🎬 กองถ่ายหนัง</button>
+                        <button type="button" onclick="setAIThemePreset('คดีในสถานีวิจัยใต้ทะเลลึก')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">🌊 ใต้ทะเลลึก</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-indigo-300 text-[11px] flex items-center space-x-1">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            <span>กำหนดรายละเอียดเอง (เว้นว่างช่องไหน AI จะคิดให้เองอัตโนมัติ)</span>
+                        </span>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-300 mb-1">เนื้อเรื่องย่อ / เหตุการณ์เริ่มต้น</label>
+                        <textarea id="ai-gen-story" rows="2" placeholder="เช่น ระหว่างงานประมูลเพชรสีน้ำเงิน ไฟเกิดดับลง 10 วินาที เมื่อไฟสว่างขึ้นก็พบว่า..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-semibold text-rose-300 mb-1">รายชื่อผู้ต้องสงสัย <span class="text-slate-500 font-normal">(คั่นด้วยจุลภาค ,)</span></label>
+                            <input type="text" id="ai-gen-suspects" placeholder="เช่น หมอณัฐ, เชฟบีม, คุณหญิงดาว" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-rose-400 mb-1">ระบุตัวฆาตกรตัวจริง <span class="text-slate-500 font-normal">(ถ้าต้องการล็อกคำตอบ)</span></label>
+                            <input type="text" id="ai-gen-killer" placeholder="เช่น เชฟบีม (เว้นว่างให้ AI สุ่ม)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block font-semibold text-emerald-300 mb-1">รายชื่อสถานที่ <span class="text-slate-500 font-normal">(คั่นด้วยจุลภาค ,)</span></label>
+                            <input type="text" id="ai-gen-locations" placeholder="เช่น ห้องไวน์, ระเบียงชั้นดาดฟ้า, ห้องสมุด" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-amber-300 mb-1">รายชื่ออาวุธ / ของกลาง <span class="text-slate-500 font-normal">(คั่นด้วยจุลภาค ,)</span></label>
+                            <input type="text" id="ai-gen-weapons" placeholder="เช่น เชิงเทียนเงิน, ยาพิษ, มีดเปิดจดหมาย" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <label class="flex items-center space-x-2 text-slate-300 cursor-pointer pt-0.5">
+                    <input type="checkbox" id="ai-auto-save-check" checked class="rounded text-indigo-500">
+                    <span>บันทึกเข้าคลังเกมทันทีหลัง AI สร้างเสร็จ (ถ้าไม่ติ๊ก จะเปิดในฟอร์มให้ตรวจสอบก่อน)</span>
+                </label>
+            </div>
+
+            <div class="px-4 py-3 bg-slate-950 border-t border-slate-800 flex justify-end space-x-2 shrink-0">
+                <button type="button" onclick="closeAIGeneratorModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">ยกเลิก</button>
+                <button type="button" id="btn-run-ai-gen" onclick="generateCaseWithAI()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>เริ่มสร้างคดีด้วย AI</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 1: SINGLE-SCREEN 3-COLUMN WORKSPACE ==================== -->
+    <main id="view-play" class="flex-1 lg:min-h-0 max-w-[1600px] w-full mx-auto p-2 sm:p-2.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+        <!-- COLUMN 1 (Left 3 cols): FULL STORY ON TOP + PINNABLE DOSSIER CARDS -->
+        <section class="lg:col-span-3 dossier-panel rounded-xl flex flex-col lg:min-h-0 shadow-lg overflow-hidden">
+            <!-- Case Header & Full Story Box -->
+            <div class="p-2.5 sm:p-3 border-b border-amber-300/80 bg-amber-100/70 shrink-0 space-y-2">
+                <div class="flex items-start justify-between gap-1.5">
+                    <h2 id="case-title" class="text-sm sm:text-base font-bold text-slate-900 leading-snug">กำลังโหลดคดี...</h2>
+                    <span id="puzzle-status-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] font-semibold shrink-0">กำลังสืบสวน</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span id="case-difficulty-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 ง่าย (3x3)</span>
+                    <span id="case-step-tier-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-amber-300 border border-slate-700">ระดับความซับซ้อน 1/10</span>
+                    <span id="case-grid-size-label" class="text-[11px] font-semibold text-amber-900">ผู้ต้องสงสัย 3 • สถานที่ 3 • อาวุธ 3</span>
+                </div>
+                
+                <!-- Full Story Display -->
+                <div class="bg-white/95 border border-amber-300/90 rounded-lg p-2.5 shadow-xs">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 flex items-center space-x-1">
+                            <i data-lucide="file-text" class="w-3 h-3"></i>
+                            <span>แฟ้มบันทึกเหตุการณ์</span>
+                        </span>
+                        <span class="text-[10px] text-slate-500">คลิกการ์ดด้านล่างเพื่อปักหมุด 📌</span>
+                    </div>
+                    <p id="case-story-text" class="text-xs text-slate-800 leading-relaxed whitespace-normal"></p>
+                </div>
             </div>
 
             <!-- Category Tabs (Visible ONLY on Mobile/Tablet < lg) -->
             <div class="grid grid-cols-3 lg:hidden bg-amber-100/80 border-b border-amber-300 text-xs font-semibold shrink-0">
-                <button id="tab-btn-suspects" type="button" onclick="switchDossierTab('suspects')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-rose-600 text-rose-800 bg-white/90 font-bold transition">
+                <button type="button" id="tab-btn-suspects" onclick="switchDossierTab('suspects')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-rose-600 text-rose-800 bg-white/90 font-bold">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
                     <span>ผู้ต้องสงสัย</span>
-                    <span id="count-suspects" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[10px]">3</span>
+                    <span id="count-suspects" class="text-[10px] bg-rose-200 text-rose-900 px-1.5 rounded-full">3</span>
                 </button>
-                <button id="tab-btn-locations" type="button" onclick="switchDossierTab('locations')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition">
+                <button type="button" id="tab-btn-locations" onclick="switchDossierTab('locations')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                     <span>สถานที่</span>
-                    <span id="count-locations" class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 text-[10px]">3</span>
+                    <span id="count-locations" class="text-[10px] bg-emerald-200 text-emerald-900 px-1.5 rounded-full">3</span>
                 </button>
-                <button id="tab-btn-weapons" type="button" onclick="switchDossierTab('weapons')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition">
+                <button type="button" id="tab-btn-weapons" onclick="switchDossierTab('weapons')" class="py-2 px-1 flex items-center justify-center space-x-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900">
+                    <i data-lucide="sword" class="w-3.5 h-3.5"></i>
                     <span>อาวุธ</span>
-                    <span id="count-weapons" class="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px]">3</span>
+                    <span id="count-weapons" class="text-[10px] bg-amber-200 text-amber-900 px-1.5 rounded-full">3</span>
                 </button>
             </div>
 
-            <!-- Category Lists -->
-            <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-2 space-y-2.5">
-                <div id="section-suspects" class="space-y-1">
-                    <div class="hidden lg:flex items-center justify-between bg-rose-100/90 border border-rose-200 px-2 py-0.5 rounded-md">
-                        <span class="text-[11px] font-bold text-rose-900 flex items-center space-x-1">
-                            <i data-lucide="users" class="w-3 h-3 text-rose-600"></i>
-                            <span>ผู้ต้องสงสัย</span>
-                            <span class="text-[9px] font-normal text-rose-700">(คลิกการ์ดเพื่อปักหมุด)</span>
-                        </span>
-                        <span id="desk-count-suspects" class="text-[10px] font-bold bg-rose-200 text-rose-800 px-1.5 py-0.2 rounded-full">3</span>
+            <!-- Category Lists (Responsive Grid on Mobile/Tablet + Vertical Stack on Desktop) -->
+            <div class="flex-1 min-h-0 overflow-y-auto thin-scroll p-2.5 space-y-3">
+                <div id="section-suspects" class="space-y-1.5">
+                    <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-rose-900 px-0.5">
+                        <span class="flex items-center space-x-1"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>ผู้ต้องสงสัย</span></span>
+                        <span id="desk-count-suspects" class="bg-rose-200 text-rose-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="suspects-list" class="overflow-x-auto thin-scroll py-1 px-0.5 lg:block"></div>
+                    <div id="suspects-list" class="py-0.5 lg:block"></div>
                 </div>
 
-                <div id="section-locations" class="space-y-1">
-                    <div class="hidden lg:flex items-center justify-between bg-emerald-100/90 border border-emerald-200 px-2 py-0.5 rounded-md">
-                        <span class="text-[11px] font-bold text-emerald-900 flex items-center space-x-1">
-                            <i data-lucide="map-pin" class="w-3 h-3 text-emerald-600"></i>
-                            <span>สถานที่</span>
-                            <span class="text-[9px] font-normal text-emerald-700">(คลิกการ์ดเพื่อปักหมุด)</span>
-                        </span>
-                        <span id="desk-count-locations" class="text-[10px] font-bold bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded-full">3</span>
+                <div id="section-locations" class="space-y-1.5">
+                    <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-emerald-900 px-0.5 pt-1 border-t border-amber-300/60">
+                        <span class="flex items-center space-x-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>สถานที่</span></span>
+                        <span id="desk-count-locations" class="bg-emerald-200 text-emerald-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="locations-list" class="overflow-x-auto thin-scroll py-1 px-0.5 hidden lg:block"></div>
+                    <div id="locations-list" class="py-0.5 hidden lg:block"></div>
                 </div>
 
-                <div id="section-weapons" class="space-y-1">
-                    <div class="hidden lg:flex items-center justify-between bg-amber-100/90 border border-amber-200 px-2 py-0.5 rounded-md">
-                        <span class="text-[11px] font-bold text-amber-900 flex items-center space-x-1">
-                            <i data-lucide="swords" class="w-3 h-3 text-amber-600"></i>
-                            <span>อาวุธ</span>
-                            <span class="text-[9px] font-normal text-amber-800">(คลิกการ์ดเพื่อปักหมุด)</span>
-                        </span>
-                        <span id="desk-count-weapons" class="text-[10px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.2 rounded-full">3</span>
+                <div id="section-weapons" class="space-y-1.5">
+                    <div class="hidden lg:flex items-center justify-between text-[11px] font-bold text-amber-950 px-0.5 pt-1 border-t border-amber-300/60">
+                        <span class="flex items-center space-x-1"><i data-lucide="sword" class="w-3.5 h-3.5"></i><span>อาวุธ</span></span>
+                        <span id="desk-count-weapons" class="bg-amber-200 text-amber-950 px-1.5 rounded-full text-[10px]">3</span>
                     </div>
-                    <div id="weapons-list" class="overflow-x-auto thin-scroll py-1 px-0.5 hidden lg:block"></div>
+                    <div id="weapons-list" class="py-0.5 hidden lg:block"></div>
                 </div>
             </div>
         </section>
 
-        <!-- COLUMN 2 (Center 6 cols): CLUES + STATEMENTS ON TOP + FULL INTERACTIVE LOGIC GRID BELOW -->
-        <section class="lg:col-span-6 flex flex-col gap-2 min-h-0">
+        <!-- COLUMN 2 (Center 6 cols): CLUES + WITNESS STATEMENTS + LOGIC GRID -->
+        <section class="lg:col-span-6 flex flex-col lg:min-h-0 gap-2">
 
-            <div class="max-h-[44vh] lg:max-h-[31%] lg:min-h-[115px] dossier-panel rounded-xl flex flex-col shadow-lg overflow-hidden shrink-0">
-                <div class="bg-amber-200/80 border-b border-amber-300 px-3 py-1.5 flex items-center justify-between gap-1.5 shrink-0">
+            <!-- Top Half: Clues & Witness Statements -->
+            <div class="dossier-panel rounded-xl p-2.5 flex flex-col lg:max-h-[42%] lg:min-h-[150px] shadow-lg overflow-hidden shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5 shrink-0">
                     <div class="flex items-center space-x-1.5">
-                        <i data-lucide="file-text" class="w-4 h-4 text-amber-800"></i>
-                        <h2 class="text-xs sm:text-sm font-bold text-slate-900">เบาะแส & หลักฐาน</h2>
+                        <i data-lucide="scroll-text" class="w-4 h-4 text-amber-800"></i>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900">เบาะแส & หลักฐาน <span class="text-[10px] font-normal text-slate-600">(แตะเพื่อขีดฆ่า)</span></h3>
                     </div>
-                    <button type="button" id="btn-request-hint" onclick="revealNextHint()" class="flex items-center space-x-1 bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg shadow-sm transition">
+                    <button type="button" id="btn-request-hint" onclick="revealNextHint()" class="flex items-center space-x-1 bg-amber-600 hover:bg-amber-500 text-white px-2 py-0.5 rounded-md text-[11px] font-bold shadow-sm transition">
                         <i data-lucide="lightbulb" class="w-3 h-3"></i>
                         <span id="hint-btn-label">เบาะแสเสริม (0/1)</span>
                     </button>
                 </div>
 
-                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll px-2.5 py-1.5 space-y-2">
-                    <p class="text-[10px] text-slate-500 italic">* คลิกที่ข้อความเบาะแสเพื่อขีดฆ่าเมื่อวิเคราะห์เสร็จแล้ว</p>
-                    <ul id="clues-list" class="space-y-1.5 text-slate-800 text-xs"></ul>
+                <div class="overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 space-y-2">
+                    <ul id="clues-list" class="space-y-1.5 text-xs text-slate-800"></ul>
 
-                    <!-- Witness Statements Box -->
-                    <div id="statements-display-box" class="hidden bg-purple-50/90 border border-purple-300 rounded-lg p-2 space-y-1.5 shadow-inner">
-                        <div class="flex flex-wrap items-center justify-between gap-1 border-b border-purple-200 pb-1">
-                            <div class="flex items-center space-x-1 text-purple-900 font-bold text-[11px]">
-                                <i data-lucide="message-square-warning" class="w-3.5 h-3.5 text-purple-700"></i>
-                                <span>คำให้การผู้ต้องสงสัย</span>
-                            </div>
-                            <span class="text-[10px] font-bold bg-purple-200 text-purple-900 px-1.5 py-0.5 rounded">
-                                กติกา: ผู้บริสุทธิ์พูดจริง • ฆาตกรโกหก 1 คน!
+                    <!-- Witness Statements Box (Extreme Difficulty Only) -->
+                    <div id="statements-display-box" class="hidden bg-purple-100/95 border border-purple-400 rounded-lg p-2 space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-purple-900">
+                            <span class="flex items-center space-x-1">
+                                <i data-lucide="message-square-warning" class="w-3.5 h-3.5"></i>
+                                <span>คำให้การผู้ต้องสงสัย (ผู้บริสุทธิ์พูดจริง • ฆาตกรโกหก 1 คน)</span>
                             </span>
+                            <span class="text-[10px] font-normal text-purple-800">แตะ: จริง/โกหก • กดค้าง/คลิกขวา: สงสัย (?)</span>
                         </div>
-                        <p class="text-[10px] text-purple-700 italic">* แตะสั้น: ปกติ → จริง → โกหก | คลิกขวา / กดค้าง: มาร์ก "สงสัย (?)"</p>
-                        <ul id="statements-list" class="space-y-1 text-[11px] text-slate-800"></ul>
+                        <ul id="statements-list" class="space-y-1.5 text-xs text-purple-950"></ul>
                     </div>
 
-                    <!-- Revealed Hint Box -->
-                    <div id="hints-display-box" class="hidden bg-white border border-amber-400 rounded-lg p-2 space-y-1 shadow-inner">
-                        <div class="flex items-center space-x-1 text-amber-800 font-bold text-[11px]">
-                            <i data-lucide="sparkles" class="w-3 h-3 text-amber-600"></i>
+                    <!-- Hints Box -->
+                    <div id="hints-display-box" class="hidden bg-amber-200/90 border border-amber-500 rounded-lg p-2 space-y-1">
+                        <div class="flex items-center space-x-1 text-[11px] font-bold text-amber-950">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i>
                             <span>เบาะแสเสริมจากแฟ้มลับ:</span>
                         </div>
-                        <ul id="revealed-hints-list" class="space-y-1 text-[11px] text-slate-800"></ul>
+                        <ul id="revealed-hints-list" class="text-xs text-amber-950 space-y-0.5 pl-1"></ul>
                     </div>
                 </div>
             </div>
 
-            <!-- Bottom Half: Full Interactive Logic Grid (No Scroll, Full Visibility) -->
-            <div class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2">
-                <div class="flex-1 min-w-0 min-h-0 bg-white text-slate-900 border border-slate-300 rounded-xl flex flex-col shadow-lg overflow-hidden">
-                    <div class="bg-slate-100 border-b border-slate-300 px-2.5 py-1.5 flex flex-col gap-1 shrink-0">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center space-x-1.5 shrink-0">
-                                <i data-lucide="grid" class="w-4 h-4 text-indigo-600"></i>
-                                <h2 class="text-xs sm:text-sm font-bold text-slate-900">ตารางวิเคราะห์</h2>
-                            </div>
-                            <div class="flex items-center space-x-1 shrink-0">
-                                <label class="flex items-center space-x-1 text-[11px] text-slate-700 bg-white border border-slate-300 px-2 py-0.5 rounded-lg cursor-pointer hover:bg-slate-50" title="ติ๊ก ✓ แล้วเติม ✗ ช่องที่เหลือในแถว/คอลัมน์อัตโนมัติ">
-                                    <input type="checkbox" id="auto-cross-toggle" class="rounded text-indigo-600 focus:ring-0">
-                                    <span class="font-semibold">Auto-✗</span>
-                                </label>
-                                <button type="button" id="btn-grid-undo" onclick="undoGrid()" disabled class="flex items-center justify-center text-[11px] bg-slate-200 hover:bg-slate-300 disabled:opacity-40 text-slate-800 font-semibold px-2 py-1 rounded-lg transition" title="ย้อนกลับ 1 ขั้น">
-                                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                                <button type="button" onclick="resetGrid()" class="flex items-center space-x-1 text-[11px] bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold px-2 py-0.5 rounded-lg transition">
-                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                                    <span>ล้าง</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Compact Dual-Ink Controls -->
-                        <div id="test-ink-toolbar" class="hidden items-center justify-between gap-1.5 bg-purple-100/70 border border-purple-200 rounded-md px-2 py-0.5">
-                            <span class="text-[10px] font-semibold text-purple-900 hidden sm:inline">แยกสีทดคำให้การ:</span>
-                            <div class="flex items-center space-x-1.5 w-full sm:w-auto justify-end">
-                                <button type="button" id="btn-test-ink-toggle" onclick="toggleTestInkMode()" class="flex-1 sm:flex-none flex items-center justify-center space-x-1 text-[10px] sm:text-[11px] bg-white hover:bg-purple-50 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold transition" title="สลับเป็นหมึกสีม่วงสำหรับทดคำให้การ">
-                                    <span>🖊️ หมึกทด (ม่วง)</span>
-                                </button>
-                                <button type="button" id="btn-clear-test-ink" onclick="clearTestInkOnly()" class="flex items-center justify-center space-x-1 text-[10px] sm:text-[11px] bg-purple-200 hover:bg-purple-300 text-purple-900 border border-purple-300 font-bold px-2 py-0.5 rounded transition shrink-0" title="ลบเฉพาะช่องที่ติ๊กด้วยหมึกสีม่วง">
-                                    <span>ล้างสีม่วง</span>
-                                </button>
-                            </div>
-                        </div>
+            <!-- Bottom Half: Interactive Logic Grid -->
+            <div class="bg-white text-slate-900 rounded-xl shadow-lg border border-slate-300 flex-1 lg:min-h-0 flex flex-col overflow-hidden">
+                <!-- Grid Toolbar -->
+                <div class="px-2.5 py-1.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                    <div class="flex items-center space-x-1.5">
+                        <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-slate-700"></i>
+                        <h3 class="text-xs font-bold text-slate-800">ตารางวิเคราะห์</h3>
+                        <span class="text-[10px] text-slate-500 hidden sm:inline">แตะ: ✗ → ✓ | กดค้าง/คลิกขวา: ?</span>
                     </div>
-
-                    <div class="bg-slate-50 border-b border-slate-200 px-2.5 py-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 shrink-0">
-                        <div class="flex items-center space-x-2">
-                            <span><strong class="text-rose-600">✗</strong> แตะ 1 ครั้ง</span>
-                            <span><strong class="text-emerald-600">✓</strong> แตะ 2 ครั้ง</span>
-                            <span><strong class="text-sky-600">?</strong> คลิกขวา / กดค้าง</span>
-                        </div>
-                        <span class="text-slate-400">แตะชื่อหัวตารางเพื่อส่องคุณสมบัติ</span>
-                    </div>
-
-                    <div id="grid-header-inspector" class="hidden bg-amber-50 border-b border-amber-300 px-2.5 py-1.5 flex items-start justify-between gap-2 text-[11px] text-slate-800 shrink-0">
-                        <div id="grid-inspector-content" class="leading-snug flex-1"></div>
-                        <button type="button" onclick="closeGridInspector()" class="text-slate-400 hover:text-slate-700 p-0.5 shrink-0">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    <div class="flex items-center space-x-1.5">
+                        <label class="flex items-center space-x-1 text-[11px] text-slate-700 cursor-pointer bg-white px-2 py-0.5 rounded border border-slate-300 hover:bg-slate-50" title="เติม ✗ ในช่องที่เหลืออัตโนมัติเมื่อติ๊ก ✓">
+                            <input type="checkbox" id="auto-cross-toggle" checked class="rounded text-amber-600 focus:ring-0 w-3 h-3">
+                            <span>Auto-✗</span>
+                        </label>
+                        <button type="button" id="btn-grid-undo" onclick="undoGrid()" disabled class="flex items-center space-x-1 text-[11px] bg-white hover:bg-slate-200 disabled:opacity-40 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-semibold transition" title="ย้อนกลับ 1 ขั้น">
+                            <i data-lucide="undo-2" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button" onclick="resetGrid()" class="flex items-center space-x-1 text-[11px] bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-700 px-2 py-0.5 rounded font-semibold transition">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                            <span>ล้าง</span>
                         </button>
                     </div>
+                </div>
 
-                    <div id="grid-conflict-warning" class="hidden bg-rose-600 text-white px-2.5 py-1.5 flex items-start space-x-1.5 text-[11px] font-semibold shrink-0 shadow-inner">
-                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5 animate-pulse"></i>
-                        <div id="grid-conflict-text" class="leading-snug space-y-0.5 flex-1"></div>
+                <!-- Test Ink Mode Toolbar (Shown in Extreme Witness-Statement Cases) -->
+                <div id="test-ink-toolbar" class="hidden px-2.5 py-1 bg-purple-50 border-b border-purple-200 flex-wrap items-center justify-between gap-1.5 shrink-0">
+                    <div class="flex items-center space-x-1.5 w-full sm:w-auto">
+                        <button type="button" id="btn-test-ink-toggle" onclick="toggleTestInkMode()" class="flex-1 sm:flex-none flex items-center justify-center space-x-1 text-[10px] sm:text-[11px] bg-white hover:bg-purple-50 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold transition">
+                            <span>🖊️ หมึกทด (ม่วง)</span>
+                        </button>
+                        <button type="button" onclick="clearTestInkOnly()" class="flex items-center justify-center space-x-1 text-[10px] sm:text-[11px] bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 px-2 py-0.5 rounded font-bold transition" title="ลบเฉพาะช่องที่ติ๊กด้วยหมึกสีม่วง">
+                            <i data-lucide="eraser" class="w-3 h-3"></i>
+                            <span>ล้างสีม่วง</span>
+                        </button>
                     </div>
+                    <span class="text-[10px] text-purple-800">ใช้สมมติว่าคำให้การใครจริง/โกหก โดยไม่ปนกับเบาะแสหลัก</span>
+                </div>
 
-                    <!-- Full-Fit Grid Container (No Scrollbars, Fits 3x3, 4x4, 5x5 Completely) -->
-                    <div class="flex-1 min-h-0 px-1 sm:px-2 py-1.5 flex items-center justify-center">
-                        <div id="logic-grid-wrapper" class="w-full max-w-full"></div>
-                    </div>
+                <!-- Grid Header Inspector Bar (Tap any header to view full name & attributes) -->
+                <div id="grid-header-inspector" class="hidden px-2.5 py-1.5 bg-amber-50 border-b border-amber-300 text-xs flex items-center justify-between gap-2 shrink-0">
+                    <div id="grid-inspector-content" class="text-slate-800 leading-snug"></div>
+                    <button type="button" onclick="closeGridInspector()" class="text-slate-500 hover:text-slate-900 p-0.5 shrink-0" title="ปิด">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Grid Conflict Warning Banner -->
+                <div id="grid-conflict-warning" class="hidden px-2.5 py-1.5 bg-rose-600 text-white text-[11px] font-semibold flex items-start space-x-1.5 shrink-0 shadow-inner">
+                    <i data-lucide="alert-octagon" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <div id="grid-conflict-text" class="flex-1 leading-snug space-y-0.5"></div>
+                </div>
+
+                <!-- Grid Matrix Container (Horizontal Scroll on Tiny Phones with Sticky Left Column, Full Fit on Tablet/Desktop) -->
+                <div class="flex-1 min-h-0 px-1.5 sm:px-2 py-1.5 flex items-center justify-center">
+                    <div id="logic-grid-wrapper" class="w-full max-w-full overflow-x-auto thin-scroll"></div>
                 </div>
             </div>
         </section>
 
-        <!-- COLUMN 3 (Right 3 cols): LIVE CHECKED PAIRS ABOVE + SEPARATE ACCUSATION CARD BELOW -->
-        <section class="lg:col-span-3 flex flex-col gap-2 min-h-0">
-            <div id="grid-checked-summary" class="bg-indigo-50/95 text-slate-900 border border-indigo-200 rounded-xl p-2 shadow-lg lg:flex-1 min-h-[96px] max-h-64 lg:max-h-none flex flex-col overflow-hidden">
-                <div class="flex items-center justify-between space-x-1 text-[11px] font-bold text-indigo-950 border-b border-indigo-200/80 pb-1 mb-1.5 shrink-0">
-                    <div class="flex items-center space-x-1 min-w-0">
-                        <i data-lucide="link-2" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
-                        <span class="leading-tight truncate">สรุปคู่ที่ติ๊ก ✓ ในตารางตอนนี้</span>
+        <!-- COLUMN 3 (Right 3 cols): CHECKED PAIRS SUMMARY + ACCUSATION & SUBMIT -->
+        <section class="lg:col-span-3 flex flex-col lg:min-h-0 gap-2">
+            
+            <!-- Checked Grid Pairs Summary Card (Fills available height cleanly & scrolls smoothly) -->
+            <div id="grid-checked-summary-card" class="bg-white/95 border border-indigo-200 rounded-xl p-2.5 flex flex-col flex-1 min-h-[120px] lg:min-h-0 shadow-lg overflow-hidden">
+                <div class="flex items-center justify-between gap-1.5 pb-1.5 mb-1.5 border-b border-indigo-100 shrink-0">
+                    <div class="text-xs font-bold text-indigo-950 flex items-center space-x-1">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>คู่ที่ติ๊ก ✓ ในตาราง</span>
                     </div>
-                    <span id="grid-checked-count-badge" class="text-[10px] font-bold bg-indigo-200/80 text-indigo-900 px-1.5 py-0.2 rounded-full shrink-0">0</span>
+                    <span id="grid-checked-count-badge" class="bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full text-[10px] font-bold">0</span>
                 </div>
-                <div id="grid-checked-summary-list" class="text-[11px] text-slate-600 italic overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 pb-1 space-y-1">
+                <div id="grid-checked-summary-list" class="text-[11px] text-slate-600 italic overflow-y-auto thin-scroll flex-1 min-h-0 pr-1 pb-1">
                     ยังไม่มีการติ๊กถูก ✓ ในตาราง
                 </div>
             </div>
 
-            <div class="shrink-0 bg-slate-900 border border-slate-700 rounded-xl flex flex-col justify-between p-2 shadow-xl overflow-y-auto dark-scroll">
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-1 gap-1">
-                        <div class="flex items-center space-x-1.5 min-w-0">
-                            <i data-lucide="gavel" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-                            <h2 class="text-xs sm:text-sm font-bold text-amber-400 truncate">สรุปผลการสืบสวน</h2>
-                        </div>
-                        <div class="flex items-center space-x-1 shrink-0">
-                            <button type="button" onclick="openSolutionModal()" class="flex items-center space-x-1 bg-rose-950/90 hover:bg-rose-900 text-rose-300 border border-rose-500/50 px-2 py-0.5 rounded-full text-[10px] font-bold transition shadow-sm" title="ดูเฉลยและวิธีวิเคราะห์เบาะแสของคดีนี้">
-                                <i data-lucide="help-circle" class="w-3 h-3 text-rose-400"></i>
-                                <span>ปิดคดีไม่ลง</span>
-                            </button>
-                            <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded-full">
-                                3 ข้อ
-                            </span>
-                        </div>
+            <!-- Final Accusation & Solution Panel (Compact Bottom Anchor) -->
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 flex flex-col shrink-0 shadow-lg space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                    <div class="flex items-center space-x-1.5">
+                        <i data-lucide="gavel" class="w-4 h-4 text-rose-500"></i>
+                        <h3 class="text-xs sm:text-sm font-bold text-white">สรุปผลและปิดคดี</h3>
                     </div>
+                    <button type="button" onclick="openSolutionModal()" class="flex items-center space-x-1 bg-rose-950/90 hover:bg-rose-800 border border-rose-500/60 text-rose-200 hover:text-white px-2 py-0.5 rounded-lg text-[10px] font-bold transition shadow-xs" title="ดูเฉลยและวิธีวิเคราะห์เบาะแสทีละข้อ">
+                        <i data-lucide="help-circle" class="w-3 h-3 text-rose-400"></i>
+                        <span>ปิดคดีไม่ลง</span>
+                    </button>
+                </div>
 
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
-                        <label for="ans-suspect" class="text-[11px] font-bold text-rose-400 shrink-0">1. ฆาตกร</label>
-                        <select id="ans-suspect" onchange="saveCurrentCaseProgress()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-white rounded-md px-2 py-1 text-xs font-medium focus:outline-none focus:border-amber-500">
+                <!-- Live Selected Accusation Pill Box -->
+                <div id="live-accusation-summary" class="bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-1.5">
+                    <span class="text-slate-400 shrink-0 font-semibold">ข้อสันนิษฐาน:</span>
+                    <div id="live-accusation-text" class="text-slate-400 italic truncate">ยังไม่ได้เลือกคำตอบ</div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-rose-400 mb-0.5">1. ใครคือฆาตกรตัวจริง?</label>
+                        <select id="ans-suspect" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500">
                             <option value="">-- เลือกฆาตกร --</option>
                         </select>
                     </div>
-
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
-                        <label for="ans-weapon" class="text-[11px] font-bold text-amber-400 shrink-0">2. อาวุธ</label>
-                        <select id="ans-weapon" onchange="saveCurrentCaseProgress()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-white rounded-md px-2 py-1 text-xs font-medium focus:outline-none focus:border-amber-500">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-amber-400 mb-0.5">2. อาวุธที่ใช้ก่อเหตุคืออะไร?</label>
+                        <select id="ans-weapon" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
                             <option value="">-- เลือกอาวุธ --</option>
                         </select>
                     </div>
-
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1.5 flex items-center justify-between gap-2">
-                        <label for="ans-location" class="text-[11px] font-bold text-emerald-400 shrink-0">3. สถานที่</label>
-                        <select id="ans-location" onchange="saveCurrentCaseProgress()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 text-white rounded-md px-2 py-1 text-xs font-medium focus:outline-none focus:border-amber-500">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-emerald-400 mb-0.5">3. สถานที่เกิดเหตุคือที่ใด?</label>
+                        <select id="ans-location" onchange="saveCurrentCaseProgress()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
                             <option value="">-- เลือกสถานที่เกิดเหตุ --</option>
                         </select>
                     </div>
-
-                    <div id="live-accusation-summary" class="bg-slate-950 border border-amber-500/30 rounded-lg px-2 py-1 text-[11px] text-slate-300 leading-snug flex items-center gap-1.5 truncate">
-                        <span class="text-[10px] font-bold text-amber-400/90 shrink-0">ที่เลือก:</span>
-                        <div id="live-accusation-text" class="text-slate-400 italic truncate">ยังไม่ได้เลือกคำตอบ</div>
-                    </div>
-
-                    <div id="result-banner" class="hidden"></div>
                 </div>
 
-                <div class="pt-1.5 mt-1.5 border-t border-slate-800">
-                    <button type="button" onclick="checkAnswer()" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold py-1.5 px-3 rounded-xl shadow-lg flex items-center justify-center space-x-1.5 text-xs sm:text-sm transition">
-                        <i data-lucide="check-circle-2" class="w-4 h-4 stroke-[2.5]"></i>
-                        <span>ส่งคำตอบปิดคดี</span>
-                    </button>
-                </div>
+                <!-- Verification Result Banner -->
+                <div id="result-banner" class="hidden"></div>
+
+                <button type="button" onclick="checkAnswer()" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold py-2 px-3 rounded-lg shadow-md flex items-center justify-center space-x-1.5 text-xs transition active:scale-[0.98]">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>ส่งคำตอบปิดคดี</span>
+                </button>
             </div>
         </section>
     </main>
 
-    <!-- ==================== ADMIN / PUZZLE CREATOR VIEW ==================== -->
-    <div id="view-admin" class="hidden flex-col flex-1 min-h-0 max-w-[1600px] w-full mx-auto p-3 sm:p-4 overflow-y-auto dark-scroll space-y-4">
-        
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-lg shrink-0">
+    <!-- ==================== VIEW 2: ADMIN MANAGEMENT STUDIO ==================== -->
+    <main id="view-admin" class="hidden flex-1 overflow-y-auto dark-scroll max-w-[1400px] w-full mx-auto p-3 sm:p-5 flex-col space-y-5">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
             <div>
-                <h2 class="text-base sm:text-lg font-bold text-amber-400 flex items-center space-x-2">
-                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                <h2 class="text-lg sm:text-xl font-bold text-amber-400 flex items-center space-x-2">
+                    <i data-lucide="database" class="w-5 h-5"></i>
                     <span>ระบบจัดการคลังปริศนา (Admin Studio)</span>
                 </h2>
-                <p class="text-xs text-slate-400 mt-0.5">สร้างคดีใหม่ด้วย AI, แก้ไขโจทย์, ส่งออก JSON หรือสำรองข้อมูลคลังคดี</p>
+                <p class="text-xs text-slate-400 mt-1">สร้างโจทย์เอง สร้างด้วย AI หรือแก้ไขและสำรองไฟล์ JSON (รองรับ 3x3, 4x4, 5x5 และคำให้การลวง)</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openAIGeneratorModal()" class="flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition">
+                <button type="button" onclick="openAIGeneratorModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow">
                     <i data-lucide="sparkles" class="w-4 h-4"></i>
                     <span>สร้างคดีด้วย AI</span>
                 </button>
-                <button type="button" onclick="openPuzzleForm()" class="flex items-center space-x-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold shadow transition">
+                <button type="button" onclick="openPuzzleForm()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow">
                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                    <span>เพิ่มคดีใหม่</span>
+                    <span>สร้างคดีเอง</span>
                 </button>
-                <button type="button" onclick="exportPuzzlesJSON()" class="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow transition">
+                <button type="button" onclick="exportPuzzlesJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-medium flex items-center space-x-1.5">
                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Export ทั้งหมด</span>
+                    <span>Export JSON</span>
                 </button>
-                <label class="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition">
+                <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-medium flex items-center space-x-1.5 cursor-pointer">
                     <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                    <span>Import คดี</span>
-                    <input type="file" accept=".json" onchange="importPuzzlesJSON(event)" class="hidden">
+                    <span>Import JSON</span>
+                    <input type="file" id="import-json-input" accept=".json" onchange="importPuzzlesJSON(event)" class="hidden">
                 </label>
-                <button type="button" onclick="confirmResetDefault()" class="flex items-center space-x-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-700 px-3 py-2 rounded-xl text-xs font-semibold transition">
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <button type="button" onclick="confirmResetDefault()" class="bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 px-3 py-2 rounded-xl text-xs font-medium flex items-center space-x-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     <span>คืนค่าเริ่มต้น</span>
                 </button>
             </div>
         </div>
 
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
-            <div class="flex flex-1 items-center gap-2">
-                <div class="relative flex-1 max-w-md">
-                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" id="admin-search-input" oninput="renderAdminPuzzleList()" placeholder="ค้นหาชื่อคดีหรือเนื้อเรื่อง..." class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-                </div>
-                <select id="admin-filter-diff" onchange="renderAdminPuzzleList()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
-                    <option value="all">ทุกระดับความยาก</option>
-                    <option value="easy">🟢 ง่าย (3x3)</option>
-                    <option value="medium">🟡 ปานกลาง (4x4)</option>
-                    <option value="hard">🔴 ยาก (5x5)</option>
-                    <option value="extreme">🟣 ยากสุด (5x5 + คำให้การ)</option>
-                </select>
+        <!-- Admin Search & Filter Bar -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center gap-2.5">
+            <div class="relative flex-1 min-w-[200px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="admin-search-input" oninput="renderAdminPuzzleList()" placeholder="ค้นหาชื่อคดี, เลขคดี หรือเนื้อเรื่อง..." class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
             </div>
-            <span id="admin-count-label" class="text-xs text-slate-400 font-semibold">แสดง 200 จาก 200 คดี</span>
+            <select id="admin-filter-diff" onchange="renderAdminPuzzleList()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="all">ทุกระดับความยาก</option>
+                <option value="easy">🟢 ง่าย (3x3)</option>
+                <option value="medium">🟡 ปานกลาง (4x4)</option>
+                <option value="hard">🔴 ยาก (5x5)</option>
+                <option value="extreme">🟣 ยากสุด (5x5 + คำให้การลวง)</option>
+            </select>
+            <span id="admin-count-label" class="text-xs text-slate-400 ml-auto">แสดง 0 คดี</span>
         </div>
 
-        <div id="admin-editor-container" class="hidden bg-slate-900 border border-amber-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4 shrink-0">
+        <!-- Puzzle Editor Form -->
+        <div id="admin-editor-container" class="hidden bg-slate-900 border-2 border-amber-500/70 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 id="editor-form-title" class="text-base font-bold text-amber-400">สร้างคดีปริศนาใหม่</h3>
+                <h3 id="editor-form-title" class="text-base sm:text-lg font-bold text-amber-400">สร้างคดีปริศนาใหม่</h3>
                 <button type="button" onclick="closePuzzleForm()" class="text-slate-400 hover:text-white p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <form onsubmit="savePuzzleForm(event)" class="space-y-4">
-                <input type="hidden" id="edit-puzzle-id">
+            <form id="puzzle-editor-form" onsubmit="savePuzzleForm(event)" class="space-y-4">
+                <input type="hidden" id="edit-puzzle-id" value="">
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-300 mb-1">ชื่อคดีปริศนา</label>
-                        <input type="text" id="form-title" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">ชื่อคดี / หัวข้อปริศนา *</label>
+                        <input type="text" id="form-title" required placeholder="เช่น คดีฆาตกรรมในหอคอยนาฬิกา" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">ระดับความยาก</label>
-                        <select id="form-difficulty" onchange="handleFormDifficultyChange()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none">
-                            <option value="easy">🟢 ง่าย (3x3)</option>
-                            <option value="medium">🟡 ปานกลาง (4x4)</option>
-                            <option value="hard">🔴 ยาก (5x5)</option>
-                            <option value="extreme">🟣 ยากสุด (5x5 + คำให้การ)</option>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">ระดับความยาก (ขนาดตาราง) *</label>
+                        <select id="form-difficulty" onchange="handleFormDifficultyChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                            <option value="easy">🟢 ง่าย (3x3 — 3 รายการ)</option>
+                            <option value="medium">🟡 ปานกลาง (4x4 — 4 รายการ)</option>
+                            <option value="hard">🔴 ยาก (5x5 — 5 รายการ)</option>
+                            <option value="extreme">🟣 ยากสุด (5x5 + คำให้การลวง)</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">บทนำเหตุการณ์ (เนื้อเรื่อง)</label>
+                        <input type="text" id="form-story" placeholder="บรรยายฉากหลังสั้นๆ..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">บทนำคดี / เนื้อเรื่องเปิดฉาก</label>
-                    <textarea id="form-story" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"></textarea>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-                        <div class="text-xs font-bold text-rose-400">ผู้ต้องสงสัย (<span id="form-count-s">3</span> คน)</div>
+                <!-- 3 Dynamic Category Editors -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="bg-slate-950/80 p-3.5 rounded-xl border border-rose-900/50 space-y-2.5">
+                        <h4 class="text-xs font-bold text-rose-400 flex items-center space-x-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                            <span>ผู้ต้องสงสัย (<span id="form-count-s">3</span> คน)</span>
+                        </h4>
                         <div id="form-suspects-inputs" class="space-y-2"></div>
                     </div>
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-                        <div class="text-xs font-bold text-emerald-400">สถานที่ (<span id="form-count-l">3</span> แห่ง)</div>
+
+                    <div class="bg-slate-950/80 p-3.5 rounded-xl border border-emerald-900/50 space-y-2.5">
+                        <h4 class="text-xs font-bold text-emerald-400 flex items-center space-x-1.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                            <span>สถานที่ (<span id="form-count-l">3</span> แห่ง)</span>
+                        </h4>
                         <div id="form-locations-inputs" class="space-y-2"></div>
                     </div>
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-                        <div class="text-xs font-bold text-amber-400">อาวุธ (<span id="form-count-w">3</span> ชิ้น)</div>
+
+                    <div class="bg-slate-950/80 p-3.5 rounded-xl border border-amber-900/50 space-y-2.5">
+                        <h4 class="text-xs font-bold text-amber-400 flex items-center space-x-1.5">
+                            <i data-lucide="sword" class="w-3.5 h-3.5"></i>
+                            <span>อาวุธ / ของกลาง (<span id="form-count-w">3</span> ชิ้น)</span>
+                        </h4>
                         <div id="form-weapons-inputs" class="space-y-2"></div>
                     </div>
                 </div>
 
-                <div id="form-statements-section" class="hidden bg-purple-950/30 border border-purple-700/50 rounded-xl p-3 space-y-2">
-                    <div class="text-xs font-bold text-purple-300">คำให้การผู้ต้องสงสัย (ผู้บริสุทธิ์พูดจริง • ฆาตกรโกหก 1 คน)</div>
+                <!-- Witness Statements Editor (Only shown for Extreme) -->
+                <div id="form-statements-section" class="hidden bg-purple-950/30 p-3.5 rounded-xl border border-purple-700/50 space-y-2">
+                    <h4 class="text-xs font-bold text-purple-300">คำให้การผู้ต้องสงสัย (สำหรับระดับยากสุด — ฆาตกรต้องพูดโกหก 1 คน)</h4>
                     <div id="form-statements-container" class="space-y-2"></div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
+                <!-- Clues & Single Hint -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-sky-400">เบาะแส & หลักฐาน</span>
-                            <button type="button" onclick="addClueInput()" class="text-[11px] bg-sky-600 hover:bg-sky-500 text-white px-2 py-0.5 rounded font-bold">+ เพิ่มเบาะแส</button>
+                            <h4 class="text-xs font-bold text-amber-300">รายการเบาะแส (Clues) *</h4>
+                            <button type="button" onclick="addClueInput()" class="text-[11px] bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded-lg font-semibold flex items-center space-x-1">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                                <span>เพิ่มเบาะแส</span>
+                            </button>
                         </div>
                         <div id="form-clues-container" class="space-y-2"></div>
                     </div>
 
-                    <div class="space-y-3">
-                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
-                            <span class="text-xs font-bold text-amber-300">เบาะแสเสริม (แฟ้มลับ 1 ข้อ)</span>
-                            <div id="form-hints-container" class="space-y-2"></div>
+                    <div class="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-sky-300">เบาะแสเสริม (1 ข้อต่อคดี)</h4>
                         </div>
+                        <div id="form-hints-container" class="space-y-2"></div>
+                    </div>
+                </div>
 
-                        <div class="bg-slate-950/80 border border-emerald-700/50 rounded-xl p-3 space-y-2">
-                            <div class="text-xs font-bold text-emerald-400">กำหนดเฉลยของคดีนี้ (3 ข้อ)</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <div>
-                                    <label class="block text-[10px] text-rose-300 mb-0.5">ฆาตกร</label>
-                                    <select id="form-sol-suspect" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"></select>
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] text-amber-300 mb-0.5">อาวุธ</label>
-                                    <select id="form-sol-weapon" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"></select>
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] text-emerald-300 mb-0.5">สถานที่</label>
-                                    <select id="form-sol-location" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"></select>
-                                </div>
-                            </div>
+                <!-- Solution Setup -->
+                <div class="bg-rose-950/30 border border-rose-800/60 p-3.5 rounded-xl space-y-2.5">
+                    <h4 class="text-xs font-bold text-rose-400 flex items-center space-x-1.5">
+                        <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                        <span>กำหนดเฉลยที่ถูกต้อง (Solution)</span>
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">ฆาตกรตัวจริง</label>
+                            <select id="form-sol-suspect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">อาวุธสังหาร</label>
+                            <select id="form-sol-weapon" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">สถานที่เกิดเหตุ</label>
+                            <select id="form-sol-location" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex justify-end space-x-2 pt-1">
-                    <button type="button" onclick="closePuzzleForm()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium">ยกเลิก</button>
-                    <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg flex items-center space-x-1.5">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>บันทึกข้อมูลคดี</span>
+                <div class="flex justify-end space-x-2.5 pt-1">
+                    <button type="button" onclick="closePuzzleForm()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center space-x-1.5 shadow-lg">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>บันทึกปริศนา</span>
                     </button>
                 </div>
             </form>
         </div>
 
+        <!-- Existing Puzzles Grid -->
         <div id="admin-puzzle-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-6"></div>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center space-x-3">
+                <div id="modal-icon" class="p-2 rounded-full bg-amber-500/20 text-amber-400">
+                    <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="modal-title" class="text-base font-bold text-white">ยืนยันการดำเนินการ</h3>
+            </div>
+            <p id="modal-message" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end space-x-2 pt-1">
+                <button type="button" id="modal-btn-cancel" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">ยกเลิก</button>
+                <button type="button" id="modal-btn-confirm" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">ตกลง</button>
+            </div>
+        </div>
     </div>
 
-    <!-- คลังข้อมูลปริศนา 200 คดี -->
+    <!-- Data & Application Scripts -->
     <script src="puzzles-data.js"></script>
-    <!-- ระบบตรรกะ ตาราง เฉลย AI และ Admin -->
     <script src="app.js"></script>
 </body>
 </html>

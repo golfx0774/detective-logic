@@ -28,7 +28,7 @@ h1, h2, h3, h4, button, select {
     transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
-/* ==================== RESPONSIVE LOGIC GRID TABLE (FULL DISPLAY, NO SCROLL) ==================== */
+/* ==================== RESPONSIVE LOGIC GRID TABLE ==================== */
 .logic-grid-table {
     border-collapse: separate;
     border-spacing: 0;
@@ -36,7 +36,6 @@ h1, h2, h3, h4, button, select {
     border: 1px solid #94a3b8;
     border-radius: 0.5rem;
     width: 100%;
-    max-width: 100%;
     table-layout: fixed;
 }
 
@@ -70,18 +69,43 @@ h1, h2, h3, h4, button, select {
     border-bottom: 2px solid #1e293b !important;
 }
 
-/* คอลัมน์ชื่อรายการด้านซ้าย (ไม่ใช้ sticky เพื่อไม่ให้ซ้อนทับเมื่อไม่มีสกอล) */
+/* ตรึงคอลัมน์รายการด้านซ้ายเมื่อเลื่อนตารางในแนวนอนบนหน้าจอมือถือขนาดเล็ก */
 .grid-sticky-col {
-    position: relative;
+    position: sticky;
+    left: 0;
+    z-index: 10;
 }
 
-/* ป้องกันข้อความในหัวตารางขาดหาย และตัดคำขึ้นบรรทัดใหม่อย่างกะทัดรัด */
-.grid-header-label {
-    white-space: normal;
+/* จำกัดจำนวนบรรทัดข้อความในหัวตารางคอลัมน์ (ผู้ต้องสงสัย / สถานที่) ไม่ให้สูงล้นจอและไม่ตัดคำขาดกลางตัวอักษร */
+.grid-col-header-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
     word-break: break-word;
-    overflow-wrap: anywhere;
-    line-height: 1.08;
-    hyphens: auto;
+    overflow-wrap: break-word;
+    line-height: 1.15;
+    max-height: 2.35em;
+}
+
+/* จำกัดจำนวนบรรทัดข้อความในหัวตารางแถวซ้าย (อาวุธ / สถานที่) ให้กระชับพอดีกับความสูงช่อง */
+.grid-row-header-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.15;
+    max-height: 2.35em;
+}
+
+/* ไฮไลต์หัวตารางที่กำลังแตะดูรายละเอียดเต็ม */
+.grid-header-inspected {
+    box-shadow: inset 0 0 0 2px #f59e0b !important;
+    background-color: #fef3c7 !important;
 }
 
 /* ==================== DYNAMIC LOGIC GRID CELLS ==================== */

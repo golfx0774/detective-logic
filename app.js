@@ -27,6 +27,7 @@ let isTestInkMode = false;
 let pinnedCards = { suspects: new Set(), locations: new Set(), weapons: new Set() };
 let currentSolutionWalkthroughSteps = [];
 let lastConflictSignature = "";
+let inspectedGridTarget = null;
 
 function refreshIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -809,7 +810,7 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
 
     const hlSet = new Set(highlightCells.map(h => `${h.sub}:${h.r}:${h.c}`));
 
-    const labelColPct = N === 3 ? 22 : N === 4 ? 20 : 19;
+    const labelColPct = N === 3 ? 24 : N === 4 ? 22 : 21;
     const dataColPct = (100 - labelColPct) / (N * 2);
     let colgroupHTML = `<colgroup><col style="width: ${labelColPct}%;">`;
     for (let i = 0; i < N * 2; i++) colgroupHTML += `<col style="width: ${dataColPct}%;">`;
@@ -836,18 +837,19 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
                 + นำผลถึงขั้นนี้ใส่ตาราง
             </button>
         </div>
-        <table class="w-full table-fixed border-collapse bg-white text-slate-900 rounded overflow-hidden shadow-sm text-[9px] sm:text-[10px] select-none">
+        <div class="overflow-x-auto thin-scroll">
+        <table class="w-full min-w-[420px] sm:min-w-0 table-fixed border-collapse bg-white text-slate-900 rounded overflow-hidden shadow-sm text-[9px] sm:text-[10px] select-none">
             ${colgroupHTML}
             <thead>
                 <tr>
                     <th class="bg-slate-800 border border-slate-600 p-1 text-slate-300 font-bold text-left">หมวด</th>
                     ${S.map(s => `<th class="bg-rose-100 border border-slate-300 p-0.5 sm:p-1 text-rose-950 font-bold text-center align-bottom" title="${escapeAttr(s.name)}">
                         <div class="leading-none mb-0.5">${s.icon}</div>
-                        <div class="text-[7.5px] sm:text-[8.5px] leading-tight whitespace-normal break-words overflow-wrap-anywhere">${escapeHTML(s.name)}</div>
+                        <div class="grid-col-header-text text-[7.5px] sm:text-[8.5px]">${escapeHTML(s.name)}</div>
                     </th>`).join('')}
                     ${L.map(l => `<th class="bg-emerald-100 border border-slate-300 p-0.5 sm:p-1 text-emerald-950 font-bold text-center align-bottom" title="${escapeAttr(l.name)}">
                         <div class="leading-none mb-0.5">${l.icon}</div>
-                        <div class="text-[7.5px] sm:text-[8.5px] leading-tight whitespace-normal break-words overflow-wrap-anywhere">${escapeHTML(l.name)}</div>
+                        <div class="grid-col-header-text text-[7.5px] sm:text-[8.5px]">${escapeHTML(l.name)}</div>
                     </th>`).join('')}
                 </tr>
             </thead>
@@ -856,9 +858,9 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
     for (let w = 0; w < N; w++) {
         html += `<tr>
             <th class="bg-amber-50 border border-slate-300 px-1 py-0.5 text-left font-bold text-amber-950" title="${escapeAttr(W[w].name)}">
-                <div class="flex items-center gap-0.5">
+                <div class="flex items-center gap-0.5 min-w-0">
                     <span class="shrink-0">${W[w].icon}</span>
-                    <span class="whitespace-normal break-words overflow-wrap-anywhere leading-tight text-[8px] sm:text-[9px]">${escapeHTML(W[w].name)}</span>
+                    <span class="grid-row-header-text text-[8px] sm:text-[9px]">${escapeHTML(W[w].name)}</span>
                 </div>
             </th>`;
         for (let s = 0; s < N; s++) {
@@ -873,9 +875,9 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
     for (let l = 0; l < N; l++) {
         html += `<tr>
             <th class="bg-emerald-50 border border-slate-300 px-1 py-0.5 text-left font-bold text-emerald-950" title="${escapeAttr(L[l].name)}">
-                <div class="flex items-center gap-0.5">
+                <div class="flex items-center gap-0.5 min-w-0">
                     <span class="shrink-0">${L[l].icon}</span>
-                    <span class="whitespace-normal break-words overflow-wrap-anywhere leading-tight text-[8px] sm:text-[9px]">${escapeHTML(L[l].name)}</span>
+                    <span class="grid-row-header-text text-[8px] sm:text-[9px]">${escapeHTML(L[l].name)}</span>
                 </div>
             </th>`;
         for (let s = 0; s < N; s++) {
@@ -891,7 +893,7 @@ function renderSolutionStepMiniGrid(puzzle, gridWS, gridWL, gridLS, highlightCel
         html += `</tr>`;
     }
 
-    html += `</tbody></table></div>`;
+    html += `</tbody></table></div></div>`;
     return html;
 }
 
@@ -1991,18 +1993,21 @@ function renderAllDossierCards() {
             key: 'suspects',
             items: currentPuzzle.suspects,
             ringColor: 'ring-rose-500 border-rose-500 bg-rose-50/95',
+            iconBoxClass: 'bg-rose-50 border-rose-200/80 text-rose-700',
             pinBadgeBg: 'bg-rose-600 text-white'
         },
         {
             key: 'locations',
             items: currentPuzzle.locations,
             ringColor: 'ring-emerald-500 border-emerald-500 bg-emerald-50/95',
+            iconBoxClass: 'bg-emerald-50 border-emerald-200/80 text-emerald-700',
             pinBadgeBg: 'bg-emerald-600 text-white'
         },
         {
             key: 'weapons',
             items: currentPuzzle.weapons,
             ringColor: 'ring-amber-500 border-amber-500 bg-amber-50/95',
+            iconBoxClass: 'bg-amber-50 border-amber-200/80 text-amber-800',
             pinBadgeBg: 'bg-amber-600 text-white'
         }
     ];
@@ -2019,31 +2024,45 @@ function renderAllDossierCards() {
             });
 
         const cardsHTML = sorted.map(({ item, isPinned }) => {
-            const hasDesc = Boolean(item.desc && item.desc.trim());
+            const descParts = (item.desc || '')
+                .split('•')
+                .map(s => s.trim())
+                .filter(Boolean);
+
             const activeStyle = isPinned
-                ? `${cat.ringColor} ring-2 -translate-y-0.5 shadow-md`
-                : 'bg-white hover:bg-amber-50/40 shadow-sm';
-            const pinPill = isPinned
-                ? `<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold ${cat.pinBadgeBg} shrink-0 shadow-xs">📌 ปักหมุด</span>`
+                ? `${cat.ringColor} ring-2 shadow-md`
+                : 'bg-white hover:bg-amber-50/60 shadow-sm';
+
+            const pinIndicator = isPinned
+                ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold ${cat.pinBadgeBg} shrink-0 shadow-xs">📌 ปักหมุด</span>`
+                : `<span class="text-[10px] text-slate-400 opacity-50 group-hover:opacity-100 shrink-0 transition" aria-hidden="true">📌</span>`;
+
+            const attributesHTML = descParts.length > 0
+                ? `<div class="flex flex-wrap gap-1 mt-1.5">
+                    ${descParts.map(attr => `<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100/95 border border-slate-200/90 text-[10px] text-slate-700 font-medium leading-tight break-words">${escapeHTML(attr)}</span>`).join('')}
+                   </div>`
                 : '';
 
             return `
                 <div onclick="togglePinCard('${cat.key}', '${escapeAttr(item.id)}')"
                      title="คลิกเพื่อ${isPinned ? 'ถอนหมุด' : 'ปักหมุดการ์ดนี้ขึ้นด้านบน'}"
-                     class="dossier-item relative cursor-pointer ${activeStyle} p-2 rounded-lg flex flex-col justify-center shrink-0 w-[155px] sm:w-[170px] lg:w-auto lg:shrink">
-                    <div class="flex items-start justify-between gap-1">
-                        <div class="flex items-center space-x-1.5 min-w-0">
-                            <span class="text-base leading-none shrink-0">${item.icon || '❓'}</span>
-                            <div class="font-bold text-slate-900 text-xs leading-tight break-words">${escapeHTML(item.name)}</div>
-                        </div>
-                        ${pinPill}
+                     class="dossier-item group relative cursor-pointer ${activeStyle} p-2 rounded-xl flex items-start gap-2.5 h-full">
+                    <div class="w-8 h-8 rounded-lg border ${cat.iconBoxClass} flex items-center justify-center text-base leading-none shrink-0 mt-0.5">
+                        ${item.icon || '❓'}
                     </div>
-                    ${hasDesc ? `<div class="text-[10px] text-slate-600 leading-snug mt-1 pl-5 break-words">${escapeHTML(item.desc)}</div>` : ''}
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-1.5">
+                            <div class="font-bold text-slate-900 text-xs leading-snug break-words">${escapeHTML(item.name)}</div>
+                            ${pinIndicator}
+                        </div>
+                        ${attributesHTML}
+                    </div>
                 </div>
             `;
         }).join('');
 
-        container.innerHTML = `<div class="flex flex-nowrap lg:grid lg:grid-cols-1 xl:grid-cols-2 gap-1.5 items-stretch">${cardsHTML}</div>`;
+        // มือถือจอเล็กเรียง 1 คอลัมน์เต็มความกว้าง แท็บเล็ตเรียง 2 คอลัมน์ และคอมพิวเตอร์เรียง 1 คอลัมน์เต็มความกว้างในแถบซ้าย
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 items-stretch">${cardsHTML}</div>`;
     });
 }
 
@@ -2757,12 +2776,31 @@ function revealNextHint() {
     showToast("เปิดเผยเบาะแสเสริมแล้ว", "info");
 }
 
-// ==================== DYNAMIC RESPONSIVE LOGIC GRID (NO TEXT TRUNCATION & NO SCROLL) ====================
+// ==================== DYNAMIC RESPONSIVE LOGIC GRID ====================
+function updateInspectedHeaderHighlight() {
+    const wrapper = document.getElementById('logic-grid-wrapper');
+    if (!wrapper) return;
+    wrapper.querySelectorAll('.grid-header-inspected').forEach(el => {
+        el.classList.remove('grid-header-inspected');
+    });
+    if (inspectedGridTarget) {
+        wrapper.querySelectorAll(`[data-inspect-key="${inspectedGridTarget}"]`).forEach(el => {
+            el.classList.add('grid-header-inspected');
+        });
+    }
+}
+
 function inspectGridItem(category, index) {
     if (!currentPuzzle) return;
     const inspector = document.getElementById('grid-header-inspector');
     const content = document.getElementById('grid-inspector-content');
     if (!inspector || !content) return;
+
+    const targetKey = `${category}:${index}`;
+    if (inspectedGridTarget === targetKey && !inspector.classList.contains('hidden')) {
+        closeGridInspector();
+        return;
+    }
 
     let item = null;
     let badge = '';
@@ -2778,6 +2816,7 @@ function inspectGridItem(category, index) {
     }
 
     if (!item) return;
+    inspectedGridTarget = targetKey;
     content.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
             ${badge}
@@ -2786,10 +2825,13 @@ function inspectGridItem(category, index) {
         </div>
     `;
     inspector.classList.remove('hidden');
+    updateInspectedHeaderHighlight();
     refreshIcons();
 }
 
 function closeGridInspector() {
+    inspectedGridTarget = null;
+    updateInspectedHeaderHighlight();
     const inspector = document.getElementById('grid-header-inspector');
     if (inspector) inspector.classList.add('hidden');
 }
@@ -2803,37 +2845,44 @@ function renderLogicGrid() {
 
     const conflictCellSet = checkGridConflicts();
 
-    // จัดสรรสัดส่วนความกว้างคอลัมน์ให้เหมาะสมสำหรับทั้งมือถือและคอมพิวเตอร์ โดยไม่ล้นจอ
-    const labelColPct = N === 3 ? 25 : N === 4 ? 23 : 22;
+    // จัดสรรสัดส่วนความกว้างคอลัมน์ให้สมดุลทั้งบนมือถือและคอมพิวเตอร์
+    const labelColPct = N === 3 ? 26 : N === 4 ? 24 : 22;
     const dataColPct = (100 - labelColPct) / (N * 2);
 
-    // ปรับความสูงช่องให้พอดีหน้าจอ Desktop (100vh) และกดง่ายบนมือถือโดยไม่ต้องสกอล
+    // บนมือถือจอแคบ (< 640px) กำหนดความกว้างขั้นต่ำของตารางให้กดง่ายและอ่านหัวตารางชัด ส่วนตั้งแต่ 640px/Desktop พอดีกรอบ 100%
+    const minTableWidthClass = N === 3
+        ? 'min-w-[400px] sm:min-w-0'
+        : N === 4
+            ? 'min-w-[480px] sm:min-w-0'
+            : 'min-w-[560px] sm:min-w-0';
+
+    // ปรับความสูงช่องให้พอดีหน้าจอ Desktop (100vh) และแตะง่ายบนมือถือ
     const cellSize = N === 3
         ? 'h-9 sm:h-10 lg:h-9 xl:h-10 text-sm sm:text-base'
         : N === 4
             ? 'h-8 sm:h-8 lg:h-[30px] xl:h-8 text-xs sm:text-sm'
-            : 'h-7 sm:h-7 lg:h-[25px] xl:h-[28px] text-[11px] sm:text-xs';
+            : 'h-7 sm:h-7 lg:h-[26px] xl:h-[28px] text-[11px] sm:text-xs';
 
-    // ขนาดตัวอักษรหัวตารางด้านบนและด้านข้างที่แสดงผลครบทุกคำไม่ขาดหาย
+    // ขนาดตัวอักษรหัวตารางด้านบนและด้านข้างร่วมกับ line-clamp-2 เพื่อไม่ให้สูงล้นหน้าจอ
     const colHeaderTextClass = N === 3
-        ? 'text-[9px] sm:text-[10.5px] xl:text-[11px]'
-        : N === 4
-            ? 'text-[8px] sm:text-[9.5px] xl:text-[10px]'
-            : 'text-[7px] sm:text-[8.5px] xl:text-[9px]';
-
-    const rowHeaderTextClass = N === 3
         ? 'text-[9.5px] sm:text-[10.5px] xl:text-[11px]'
         : N === 4
             ? 'text-[8.5px] sm:text-[9.5px] xl:text-[10px]'
-            : 'text-[7.5px] sm:text-[8.5px] xl:text-[9.5px]';
+            : 'text-[8px] sm:text-[8.5px] xl:text-[9px]';
+
+    const rowHeaderTextClass = N === 3
+        ? 'text-[10px] sm:text-[10.5px] xl:text-[11px]'
+        : N === 4
+            ? 'text-[9px] sm:text-[9.5px] xl:text-[10px]'
+            : 'text-[8.5px] sm:text-[8.5px] xl:text-[9.5px]';
 
     const headerIconClass = N === 3
         ? 'text-xs sm:text-sm'
         : N === 4
-            ? 'text-[10px] sm:text-xs'
-            : 'text-[9px] sm:text-[11px]';
+            ? 'text-[11px] sm:text-xs'
+            : 'text-[10px] sm:text-[11px]';
 
-    const headerPadClass = N === 5 ? 'px-0.5 py-0.5' : 'p-0.5 sm:p-1';
+    const headerPadClass = N === 5 ? 'px-1 py-1' : 'p-1 sm:p-1';
 
     let colgroupHTML = `<colgroup><col style="width: ${labelColPct}%;">`;
     for (let i = 0; i < N * 2; i++) {
@@ -2841,33 +2890,33 @@ function renderLogicGrid() {
     }
     colgroupHTML += `</colgroup>`;
 
-    let html = `<table class="logic-grid-table select-none shadow-sm mx-auto">${colgroupHTML}`;
+    let html = `<table class="logic-grid-table ${minTableWidthClass} select-none shadow-sm mx-auto">${colgroupHTML}`;
 
     html += `
         <thead>
             <tr>
-                <th class="grid-sticky-col bg-slate-800 text-slate-200 p-1 text-[9px] sm:text-[10.5px] font-bold text-center grid-thick-right">หมวด</th>
-                <th colspan="${N}" class="bg-rose-700 text-white py-0.5 px-1 text-[9.5px] sm:text-xs font-bold text-center tracking-wide grid-thick-right">ผู้ต้องสงสัย</th>
-                <th colspan="${N}" class="bg-emerald-700 text-white py-0.5 px-1 text-[9.5px] sm:text-xs font-bold text-center tracking-wide">สถานที่</th>
+                <th class="grid-sticky-col bg-slate-800 text-slate-200 p-1 text-[9.5px] sm:text-[10.5px] font-bold text-center grid-thick-right">หมวด</th>
+                <th colspan="${N}" class="bg-rose-700 text-white py-0.5 px-1 text-[10px] sm:text-xs font-bold text-center tracking-wide grid-thick-right">ผู้ต้องสงสัย</th>
+                <th colspan="${N}" class="bg-emerald-700 text-white py-0.5 px-1 text-[10px] sm:text-xs font-bold text-center tracking-wide">สถานที่</th>
             </tr>
             <tr class="grid-thick-bottom">
-                <th class="grid-sticky-col bg-slate-100 p-1 text-[8.5px] sm:text-[10px] text-slate-500 font-semibold text-center grid-thick-right grid-thick-bottom">รายการ</th>
+                <th class="grid-sticky-col bg-slate-100 p-1 text-[9px] sm:text-[10px] text-slate-500 font-semibold text-center grid-thick-right grid-thick-bottom">รายการ</th>
     `;
 
     S.forEach((s, idx) => {
         const thickBorder = (idx === N - 1) ? 'grid-thick-right' : '';
         html += `
-            <th onclick="inspectGridItem('suspect', ${idx})" class="bg-rose-50 hover:bg-rose-100 cursor-pointer ${headerPadClass} text-center align-bottom transition ${thickBorder} grid-thick-bottom" title="${escapeAttr(s.name)} ${s.desc ? '- ' + escapeAttr(s.desc) : ''}">
+            <th data-inspect-key="suspect:${idx}" onclick="inspectGridItem('suspect', ${idx})" class="bg-rose-50 hover:bg-rose-100 cursor-pointer ${headerPadClass} text-center align-bottom transition ${thickBorder} grid-thick-bottom" title="${escapeAttr(s.name)} ${s.desc ? '- ' + escapeAttr(s.desc) : ''}">
                 <div class="${headerIconClass} leading-none mb-0.5">${s.icon || '👤'}</div>
-                <div class="grid-header-label ${colHeaderTextClass} font-bold text-slate-800">${escapeHTML(s.name)}</div>
+                <div class="grid-col-header-text ${colHeaderTextClass} font-bold text-slate-800">${escapeHTML(s.name)}</div>
             </th>`;
     });
 
     L.forEach((l, idx) => {
         html += `
-            <th onclick="inspectGridItem('location', ${idx})" class="bg-emerald-50 hover:bg-emerald-100 cursor-pointer ${headerPadClass} text-center align-bottom transition grid-thick-bottom" title="${escapeAttr(l.name)} ${l.desc ? '- ' + escapeAttr(l.desc) : ''}">
+            <th data-inspect-key="location:${idx}" onclick="inspectGridItem('location', ${idx})" class="bg-emerald-50 hover:bg-emerald-100 cursor-pointer ${headerPadClass} text-center align-bottom transition grid-thick-bottom" title="${escapeAttr(l.name)} ${l.desc ? '- ' + escapeAttr(l.desc) : ''}">
                 <div class="${headerIconClass} leading-none mb-0.5">${l.icon || '📍'}</div>
-                <div class="grid-header-label ${colHeaderTextClass} font-bold text-slate-800">${escapeHTML(l.name)}</div>
+                <div class="grid-col-header-text ${colHeaderTextClass} font-bold text-slate-800">${escapeHTML(l.name)}</div>
             </th>`;
     });
 
@@ -2878,10 +2927,10 @@ function renderLogicGrid() {
         const rowThickBottom = isLastWeapon ? 'grid-thick-bottom' : '';
         html += `<tr>`;
         html += `
-            <th onclick="inspectGridItem('weapon', ${wIdx})" class="grid-sticky-col bg-amber-50 hover:bg-amber-100 cursor-pointer px-1 py-0.5 text-left transition grid-thick-right ${rowThickBottom}" title="${escapeAttr(w.name)} ${w.desc ? '- ' + escapeAttr(w.desc) : ''}">
-                <div class="flex items-center space-x-0.5 sm:space-x-1">
+            <th data-inspect-key="weapon:${wIdx}" onclick="inspectGridItem('weapon', ${wIdx})" class="grid-sticky-col bg-amber-50 hover:bg-amber-100 cursor-pointer px-1.5 py-0.5 text-left transition grid-thick-right ${rowThickBottom}" title="${escapeAttr(w.name)} ${w.desc ? '- ' + escapeAttr(w.desc) : ''}">
+                <div class="flex items-center space-x-1 min-w-0">
                     <span class="${headerIconClass} shrink-0 leading-none">${w.icon || '🗡️'}</span>
-                    <span class="grid-header-label ${rowHeaderTextClass} font-bold text-slate-800">${escapeHTML(w.name)}</span>
+                    <span class="grid-row-header-text ${rowHeaderTextClass} font-bold text-slate-800">${escapeHTML(w.name)}</span>
                 </div>
             </th>`;
 
@@ -2904,10 +2953,10 @@ function renderLogicGrid() {
     L.forEach((l, lIdx) => {
         html += `<tr>`;
         html += `
-            <th onclick="inspectGridItem('location', ${lIdx})" class="grid-sticky-col bg-emerald-50 hover:bg-emerald-100 cursor-pointer px-1 py-0.5 text-left transition grid-thick-right" title="${escapeAttr(l.name)} ${l.desc ? '- ' + escapeAttr(l.desc) : ''}">
-                <div class="flex items-center space-x-0.5 sm:space-x-1">
+            <th data-inspect-key="location:${lIdx}" onclick="inspectGridItem('location', ${lIdx})" class="grid-sticky-col bg-emerald-50 hover:bg-emerald-100 cursor-pointer px-1.5 py-0.5 text-left transition grid-thick-right" title="${escapeAttr(l.name)} ${l.desc ? '- ' + escapeAttr(l.desc) : ''}">
+                <div class="flex items-center space-x-1 min-w-0">
                     <span class="${headerIconClass} shrink-0 leading-none">${l.icon || '📍'}</span>
-                    <span class="grid-header-label ${rowHeaderTextClass} font-bold text-slate-800">${escapeHTML(l.name)}</span>
+                    <span class="grid-row-header-text ${rowHeaderTextClass} font-bold text-slate-800">${escapeHTML(l.name)}</span>
                 </div>
             </th>`;
 
@@ -2933,6 +2982,7 @@ function renderLogicGrid() {
 
     html += `</tbody></table>`;
     wrapper.innerHTML = html;
+    updateInspectedHeaderHighlight();
 
     wrapper.querySelectorAll('.grid-cell').forEach(cell => {
         const sub = cell.dataset.sub;
