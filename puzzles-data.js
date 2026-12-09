@@ -1305,25 +1305,40 @@ function generateAll200NewPuzzles() {
             if (tenBlock === 0) {
                 return {
                     text: `พบร่างของเหยื่อเสียชีวิตอยู่ภายใน ${refLocation(crimeSceneIdx, "name")} (จุดเกิดเหตุ) และผลชันสูตรชี้ชัดว่าอาวุธสังหารคือ ${refWeapon(murderWeaponIdx, "name")}`,
-                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx }
+                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx },
+                    semanticKey: `wl:${murderWeaponIdx}-${crimeSceneIdx}`
                 };
             } else if (tenBlock <= 2) {
                 usedWeaponAttrTypes.add("material");
                 return {
                     text: `พบร่างของเหยื่อเสียชีวิตอยู่ภายใน ${refLocation(crimeSceneIdx, "name")} (จุดเกิดเหตุ) โดยพบร่องรอยของ${refWeapon(murderWeaponIdx, "material")} ในที่เกิดเหตุ`,
-                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx }
+                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx },
+                    semanticKey: `wl:${murderWeaponIdx}-${crimeSceneIdx}`
                 };
             } else {
                 return {
                     text: `จุดเกิดเหตุคือ${refLocation(crimeSceneIdx, "feature")} และผลชันสูตรระบุว่าอาวุธสังหารคือ${refWeapon(murderWeaponIdx, "trace")}`,
-                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx }
+                    constraint: { type: "wl_true", w: murderWeaponIdx, l: crimeSceneIdx },
+                    semanticKey: `wl:${murderWeaponIdx}-${crimeSceneIdx}`
                 };
             }
         }
 
+        // Helper to enforce zero duplicate / redundant clues or statements within the same case
+        const seenClueTexts = new Set();
+        const seenSemanticKeys = new Set();
+        function addUniqueClue(listArr, entry) {
+            if (seenClueTexts.has(entry.text)) return false;
+            if (entry.semanticKey && seenSemanticKeys.has(entry.semanticKey)) return false;
+            seenClueTexts.add(entry.text);
+            if (entry.semanticKey) seenSemanticKeys.add(entry.semanticKey);
+            listArr.push(entry);
+            return true;
+        }
+
         if (difficulty !== "extreme") {
             const clueEntries = [];
-            clueEntries.push(buildCrimeSceneClue());
+            addUniqueClue(clueEntries, buildCrimeSceneClue());
 
             if (N === 3) {
                 const [sA, sB] = orderedOthers;
@@ -1331,110 +1346,130 @@ function generateAll200NewPuzzles() {
                 const wA = wMap[sA], lA = lMap[sA];
 
                 if (tenBlock === 0) {
-                    // Cases 3-10: Direct anchor + exclusions (pure 1-step grid fill)
-                    clueEntries.push({
-                        text: `พยานเห็น ${refSuspect(sB, "name")} ถือ ${refWeapon(wB, "name")} อยู่ใน ${refLocation(lB, "name")}`,
-                        constraint: { type: "sw_true", s: sB, w: wB }
+                    // Cases 3-10: Direct anchor + exclusions (no redundant double-stating of the same location/weapon)
+                    addUniqueClue(clueEntries, {
+                        text: `พยานเห็น ${refSuspect(sB, "name")} ถือ ${refWeapon(wB, "name")}`,
+                        constraint: { type: "sw_true", s: sB, w: wB },
+                        semanticKey: `sw:${sB}-${wB}`
                     });
-                    clueEntries.push({
-                        text: `${refSuspect(sB, "name")} ไม่ได้อยู่ใน ${refLocation(lA, "name")} และไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_true", s: sB, l: lB }
+                    addUniqueClue(clueEntries, {
+                        text: `${refSuspect(sB, "name")} อยู่ใน ${refLocation(lB, "name")}`,
+                        constraint: { type: "sl_true", s: sB, l: lB },
+                        semanticKey: `sl:${sB}-${lB}`
                     });
-                    clueEntries.push({
-                        text: `${refSuspect(sA, "name")} ไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")} และไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sw_false", s: sA, w: murderWeaponIdx }
+                    addUniqueClue(clueEntries, {
+                        text: `${refSuspect(sA, "name")} ไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")}`,
+                        constraint: { type: "sw_false", s: sA, w: murderWeaponIdx },
+                        semanticKey: `sw_not:${sA}-${murderWeaponIdx}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "name")} ไม่เคยเข้าไปใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sA}-${crimeSceneIdx}`
                     });
                 } else if (tenBlock === 1) {
                     // Cases 11-20: Attribute clues + 3-way transitivity in grid
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sB, "trait")} ถูกพบขณะพก${refWeapon(wB, "material")}`,
-                        constraint: { type: "sw_true", s: sB, w: wB }
+                        constraint: { type: "sw_true", s: sB, w: wB },
+                        semanticKey: `sw:${sB}-${wB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ร่องรอยของ ${refWeapon(wB, "name")} ถูกพบใน ${refLocation(lB, "name")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sA}-${crimeSceneIdx}`
                     });
                 } else if (tenBlock === 2) {
                     // Cases 21-30: Either/Or location + Age comparative + 3-way grid transitivity
                     const [olderS, youngerS] = chosenS[sA].age > chosenS[killerIdx].age ? [sA, killerIdx] : [killerIdx, sA];
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} อยู่ใน${refLocation(lB, "floor")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sB, "hair")} ถ้าไม่ได้อยู่ใน ${refLocation(lB, "name")} ก็ต้องอยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_or", s: sB, l1: lB, l2: crimeSceneIdx }
+                        constraint: { type: "sl_or", s: sB, l1: lB, l2: crimeSceneIdx },
+                        semanticKey: `sl_or:${sB}-${lB}-${crimeSceneIdx}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "name")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sA}-${crimeSceneIdx}`
                     });
                 } else if (tenBlock === 3) {
                     // Cases 31-40: 3-way distinctness triangle + Height comparative + trace
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wB, l: crimeSceneIdx }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wB, l: crimeSceneIdx },
+                        semanticKey: `distinct:${sA}-${wB}-${crimeSceneIdx}`
                     });
                     const [tallerS, shorterS] = chosenS[sB].height > chosenS[sA].height ? [sB, sA] : [sA, sB];
                     usedSuspectAttrTypes.add("height");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน ${refLocation(lMap[tallerS], "name")} ตัวสูงกว่าคนที่ถือ ${refWeapon(wMap[shorterS], "name")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wA, "trace")} อยู่ใน${refLocation(lA, "sensory")}`,
-                        constraint: { type: "wl_true", w: wA, l: lA }
+                        constraint: { type: "wl_true", w: wA, l: lA },
+                        semanticKey: `wl:${wA}-${lA}`
                     });
-                    // Group-deduction clue: use shared handedness (ถนัดซ้าย/ถนัดขวา) to narrow down weapon holder!
                     const targetHand = chosenS[killerIdx].hand;
                     const sameHandGroup = indices.filter(i => chosenS[i].hand === targetHand);
                     usedSuspectAttrTypes.add("hand");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ผู้ที่ถือ ${refWeapon(murderWeaponIdx, "name")} เป็นหนึ่งในกลุ่มผู้ต้องสงสัยที่ "${targetHand}"`,
-                        constraint: { type: "sw_in_group", w: murderWeaponIdx, allowedSuspects: sameHandGroup }
+                        constraint: { type: "sw_in_group", w: murderWeaponIdx, allowedSuspects: sameHandGroup },
+                        semanticKey: `sw_group:${murderWeaponIdx}-${targetHand}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(killerIdx, "eyes")} ไม่ได้ถือ ${refWeapon(wB, "name")}`,
-                        constraint: { type: "sw_false", s: killerIdx, w: wB }
+                        constraint: { type: "sw_false", s: killerIdx, w: wB },
+                        semanticKey: `sw_not:${killerIdx}-${wB}`
                     });
                 } else {
                     // Cases 41-50: Dual comparatives + 3-way distinctness + disjunction
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wB, l: crimeSceneIdx }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wB, l: crimeSceneIdx },
+                        semanticKey: `distinct:${sA}-${wB}-${crimeSceneIdx}`
                     });
                     const [tallerS, shorterS] = chosenS[sB].height > chosenS[sA].height ? [sB, sA] : [sA, sB];
                     const [olderS, youngerS] = chosenS[killerIdx].age > chosenS[sB].age ? [killerIdx, sB] : [sB, killerIdx];
                     usedSuspectAttrTypes.add("height");
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน ${refLocation(lMap[tallerS], "name")} ตัวสูงกว่าคนที่ถือ ${refWeapon(wMap[shorterS], "name")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} อยู่ใน${refLocation(lB, "floor")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ถ้า ${refSuspect(sA, "name")} ไม่อยู่ใน ${refLocation(lA, "name")} ก็ต้องอยู่ใน ${refLocation(lB, "name")}`,
-                        constraint: { type: "sl_or", s: sA, l1: lA, l2: lB }
+                        constraint: { type: "sl_or", s: sA, l1: lA, l2: lB },
+                        semanticKey: `sl_or:${sA}-${lA}-${lB}`
                     });
                 }
             } else if (N === 4) {
@@ -1446,148 +1481,176 @@ function generateAll200NewPuzzles() {
                 if (tenBlock === 0) {
                     // Cases 51-60: 4x4 Direct anchor + transitivity + exclusions
                     usedSuspectAttrTypes.add("trait");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "name")} (${chosenS[sC].trait}) ถูกพบขณะถือ ${refWeapon(wC, "name")}`,
-                        constraint: { type: "sw_true", s: sC, w: wC }
+                        constraint: { type: "sw_true", s: sC, w: wC },
+                        semanticKey: `sw:${sC}-${wC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "name")} ถูกบันทึกภาพอยู่ใน${refLocation(lC, "feature")}`,
-                        constraint: { type: "sl_true", s: sC, l: lC }
+                        constraint: { type: "sl_true", s: sC, l: lC },
+                        semanticKey: `sl:${sC}-${lC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} อยู่ใน${refLocation(lB, "sensory")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")} ไม่ได้ถือ${refWeapon(wB, "material")}`,
-                        constraint: { type: "sw_false", s: sA, w: wB }
+                        constraint: { type: "sw_false", s: sA, w: wB },
+                        semanticKey: `sw_not:${sA}-${wB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(killerIdx, "hair")} ไม่ได้แตะต้อง ${refWeapon(wA, "name")}`,
-                        constraint: { type: "sw_false", s: killerIdx, w: wA }
+                        constraint: { type: "sw_false", s: killerIdx, w: wA },
+                        semanticKey: `sw_not:${killerIdx}-${wA}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(killerIdx, "name")} ไม่เคยเข้าใกล้${refLocation(lB, "feature")}`,
-                        constraint: { type: "sl_false", s: killerIdx, l: lB }
+                        constraint: { type: "sl_false", s: killerIdx, l: lB },
+                        semanticKey: `sl_not:${killerIdx}-${lB}`
                     });
                 } else if (tenBlock === 1) {
                     // Cases 61-70: 3-way distinctness + disjunction + trace + age comparative
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: crimeSceneIdx }
+                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: crimeSceneIdx },
+                        semanticKey: `distinct:${sC}-${wB}-${crimeSceneIdx}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `อาวุธ ${refWeapon(wC, "name")} ถ้าไม่ได้อยู่ใน${refLocation(lC, "feature")} ก็ต้องอยู่ใน${refLocation(lA, "feature")}`,
-                        constraint: { type: "wl_or", w: wC, l1: lC, l2: lA }
+                        constraint: { type: "wl_or", w: wC, l1: lC, l2: lA },
+                        semanticKey: `wl_or:${wC}-${lC}-${lA}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wC, "trace")} อยู่ใน${refLocation(lC, "floor")}`,
-                        constraint: { type: "wl_true", w: wC, l: lC }
+                        constraint: { type: "wl_true", w: wC, l: lC },
+                        semanticKey: `wl:${wC}-${lC}`
                     });
                     const [olderS, youngerS] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sA}-${crimeSceneIdx}`
                     });
                 } else if (tenBlock === 2) {
                     // Cases 71-80: Height comparative + 3-way distinctness + disjunction
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB },
+                        semanticKey: `distinct:${sA}-${wC}-${lB}`
                     });
                     const [tallerS, shorterS] = chosenS[sC].height > chosenS[killerIdx].height ? [sC, killerIdx] : [killerIdx, sC];
                     usedSuspectAttrTypes.add("height");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ ${refWeapon(wMap[shorterS], "name")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} ตกอยู่ใน${refLocation(lB, "sensory")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    // Group-deduction clue: narrow down suspect location via shared location type (ในร่ม/กลางแจ้ง)
                     const sBLocType = chosenL[lB].type;
                     const matchingTypeLocs = indices.filter(l => chosenL[l].type === sBLocType);
                     if (matchingTypeLocs.length >= 2 && matchingTypeLocs.length < N) {
                         usedLocationAttrTypes.add("type");
-                        clueEntries.push({
+                        addUniqueClue(clueEntries, {
                             text: `${refSuspect(sB, "hair")} อยู่ในพื้นที่ประเภท "${sBLocType}" (ต้องตัดสถานที่ประเภทอื่นออกทั้งหมด)`,
-                            constraint: { type: "sl_in_group", s: sB, allowedLocations: matchingTypeLocs }
+                            constraint: { type: "sl_in_group", s: sB, allowedLocations: matchingTypeLocs },
+                            semanticKey: `sl_group:${sB}-${sBLocType}`
                         });
                     } else {
-                        clueEntries.push({
+                        addUniqueClue(clueEntries, {
                             text: `${refSuspect(sB, "hair")} ถ้าไม่ได้อยู่ใน${refLocation(lB, "floor")} ก็ต้องอยู่ใน${refLocation(lA, "floor")}`,
-                            constraint: { type: "sl_or", s: sB, l1: lB, l2: lA }
+                            constraint: { type: "sl_or", s: sB, l1: lB, l2: lA },
+                            semanticKey: `sl_or:${sB}-${lB}-${lA}`
                         });
                     }
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "name")} ไม่ได้ถือ ${refWeapon(murderWeaponIdx, "name")}`,
-                        constraint: { type: "sw_false", s: sA, w: murderWeaponIdx }
+                        constraint: { type: "sw_false", s: sA, w: murderWeaponIdx },
+                        semanticKey: `sw_not:${sA}-${murderWeaponIdx}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "name")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sA, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sA}-${crimeSceneIdx}`
                     });
                 } else if (tenBlock === 3) {
                     // Cases 81-90: Dual comparatives + 3-way distinctness + trace
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sB, "hair")}, คนที่ถือ${refWeapon(wA, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sB, w: wA, l: crimeSceneIdx }
+                        constraint: { type: "distinct_s_w_l", s: sB, w: wA, l: crimeSceneIdx },
+                        semanticKey: `distinct:${sB}-${wA}-${crimeSceneIdx}`
                     });
                     const [olderS, youngerS] = chosenS[sA].age > chosenS[killerIdx].age ? [sA, killerIdx] : [killerIdx, sA];
                     const [tallerS, shorterS] = chosenS[sB].height > chosenS[sC].height ? [sB, sC] : [sC, sB];
                     usedSuspectAttrTypes.add("age");
                     usedSuspectAttrTypes.add("height");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wA, "trace")} ตกอยู่ใน${refLocation(lA, "floor")}`,
-                        constraint: { type: "wl_true", w: wA, l: lA }
+                        constraint: { type: "wl_true", w: wA, l: lA },
+                        semanticKey: `wl:${wA}-${lA}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "eyes")} ไม่ได้อยู่ใน ${refLocation(crimeSceneIdx, "name")}`,
-                        constraint: { type: "sl_false", s: sC, l: crimeSceneIdx }
+                        constraint: { type: "sl_false", s: sC, l: crimeSceneIdx },
+                        semanticKey: `sl_not:${sC}-${crimeSceneIdx}`
                     });
                 } else {
                     // Cases 91-100: Dual distinctness triangles + Dual comparatives + disjunction
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB },
+                        semanticKey: `distinct:${sA}-${wC}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "hair")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน ${refLocation(crimeSceneIdx, "name")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: crimeSceneIdx }
+                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: crimeSceneIdx },
+                        semanticKey: `distinct:${sC}-${wB}-${crimeSceneIdx}`
                     });
                     const [tallerS, shorterS] = chosenS[sC].height > chosenS[killerIdx].height ? [sC, killerIdx] : [killerIdx, sC];
                     const [olderS, youngerS] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
                     usedSuspectAttrTypes.add("height");
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wC, "trace")} ตกอยู่ใน${refLocation(lC, "floor")}`,
-                        constraint: { type: "wl_true", w: wC, l: lC }
+                        constraint: { type: "wl_true", w: wC, l: lC },
+                        semanticKey: `wl:${wC}-${lC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ถ้า ${refSuspect(sB, "name")} ไม่อยู่ใน${refLocation(lB, "floor")} ก็ต้องอยู่ใน${refLocation(lA, "floor")}`,
-                        constraint: { type: "sl_or", s: sB, l1: lB, l2: lA }
+                        constraint: { type: "sl_or", s: sB, l1: lB, l2: lA },
+                        semanticKey: `sl_or:${sB}-${lB}-${lA}`
                     });
                 }
             } else {
@@ -1600,168 +1663,211 @@ function generateAll200NewPuzzles() {
 
                 if (tenBlock === 0) {
                     // Cases 101-110: 5x5 Anchor + multi-attribute clues + exclusions
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sD, "name")} ถูกบันทึกภาพขณะถือ${refWeapon(wD, "material")}`,
-                        constraint: { type: "sw_true", s: sD, w: wD }
+                        constraint: { type: "sw_true", s: sD, w: wD },
+                        semanticKey: `sw:${sD}-${wD}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sD, "name")} อยู่ใน${refLocation(lD, "feature")} ช่วงเวลาเกิดเหตุ`,
-                        constraint: { type: "sl_true", s: sD, l: lD }
+                        constraint: { type: "sl_true", s: sD, l: lD },
+                        semanticKey: `sl:${sD}-${lD}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "eyes")} ถือ ${refWeapon(wC, "name")}`,
-                        constraint: { type: "sw_true", s: sC, w: wC }
+                        constraint: { type: "sw_true", s: sC, w: wC },
+                        semanticKey: `sw:${sC}-${wC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "hair")} อยู่ใน${refLocation(lC, "sensory")}`,
-                        constraint: { type: "sl_true", s: sC, l: lC }
+                        constraint: { type: "sl_true", s: sC, l: lC },
+                        semanticKey: `sl:${sC}-${lC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} อยู่ใน${refLocation(lB, "floor")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "eyes")} ไม่ได้ถือ${refWeapon(wB, "material")}`,
-                        constraint: { type: "sw_false", s: sA, w: wB }
+                        constraint: { type: "sw_false", s: sA, w: wB },
+                        semanticKey: `sw_not:${sA}-${wB}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(killerIdx, "name")} ไม่ได้ถือ${refWeapon(wB, "material")}`,
-                        constraint: { type: "sw_false", s: killerIdx, w: wB }
+                        constraint: { type: "sw_false", s: killerIdx, w: wB },
+                        semanticKey: `sw_not:${killerIdx}-${wB}`
                     });
                 } else if (tenBlock === 1) {
                     // Cases 111-120: 3-way distinctness + disjunction + trace + age comparative + attribute link
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน${refLocation(lD, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: lD }
+                        constraint: { type: "distinct_s_w_l", s: sC, w: wB, l: lD },
+                        semanticKey: `distinct:${sC}-${wB}-${lD}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `อาวุธ ${refWeapon(wD, "name")} ถ้าไม่ได้อยู่ใน${refLocation(lD, "feature")} ก็ต้องอยู่ใน${refLocation(lA, "feature")}`,
-                        constraint: { type: "wl_or", w: wD, l1: lD, l2: lA }
+                        constraint: { type: "wl_or", w: wD, l1: lD, l2: lA },
+                        semanticKey: `wl_or:${wD}-${lD}-${lA}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wD, "trace")} ตกอยู่ใน${refLocation(lD, "floor")}`,
-                        constraint: { type: "wl_true", w: wD, l: lD }
+                        constraint: { type: "wl_true", w: wD, l: lD },
+                        semanticKey: `wl:${wD}-${lD}`
                     });
                     const [olderS, youngerS] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sD, "hair")} ถูกพบเห็นขณะพก ${refWeapon(wD, "name")}`,
-                        constraint: { type: "sw_true", s: sD, w: wD }
+                        constraint: { type: "sw_true", s: sD, w: wD },
+                        semanticKey: `sw:${sD}-${wD}`
                     });
                 } else if (tenBlock === 2) {
                     // Cases 121-130: 3-way distinctness + height + age + trace + disjunctive location
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wC, l: lB },
+                        semanticKey: `distinct:${sA}-${wC}-${lB}`
                     });
                     const [tallerS, shorterS] = chosenS[sD].height > chosenS[killerIdx].height ? [sD, killerIdx] : [killerIdx, sD];
                     usedSuspectAttrTypes.add("height");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
                     const [olderS, youngerS] = chosenS[sC].age > chosenS[sB].age ? [sC, sB] : [sB, sC];
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ ${refWeapon(wMap[youngerS], "name")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wC, "trace")} ตกอยู่ใน${refLocation(lC, "floor")}`,
-                        constraint: { type: "wl_true", w: wC, l: lC }
+                        constraint: { type: "wl_true", w: wC, l: lC },
+                        semanticKey: `wl:${wC}-${lC}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sC, "eyes")} ถ้าไม่ได้อยู่ใน${refLocation(lC, "floor")} ก็ต้องอยู่ใน${refLocation(lA, "floor")}`,
-                        constraint: { type: "sl_or", s: sC, l1: lC, l2: lA }
+                        constraint: { type: "sl_or", s: sC, l1: lC, l2: lA },
+                        semanticKey: `sl_or:${sC}-${lC}-${lA}`
                     });
                 } else if (tenBlock === 3) {
                     // Cases 131-140: Two 3-way distinctness chains + height & age comparatives + trace
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sD, "eyes")}, คนที่ถือ${refWeapon(wB, "material")} และคนที่อยู่ใน${refLocation(lA, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sD, w: wB, l: lA }
+                        constraint: { type: "distinct_s_w_l", s: sD, w: wB, l: lA },
+                        semanticKey: `distinct:${sD}-${wB}-${lA}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wD, "material")} และคนที่อยู่ใน${refLocation(lC, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                        constraint: { type: "distinct_s_w_l", s: sA, w: wD, l: lC }
+                        constraint: { type: "distinct_s_w_l", s: sA, w: wD, l: lC },
+                        semanticKey: `distinct:${sA}-${wD}-${lC}`
                     });
                     const [tallerS, shorterS] = chosenS[sB].height > chosenS[sA].height ? [sB, sA] : [sA, sB];
                     const [olderS, youngerS] = chosenS[sD].age > chosenS[killerIdx].age ? [sD, killerIdx] : [killerIdx, sD];
                     usedSuspectAttrTypes.add("height");
                     usedSuspectAttrTypes.add("age");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
-                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] }
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
                     });
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `พบ${refWeapon(wB, "trace")} ตกอยู่ใน${refLocation(lB, "floor")}`,
-                        constraint: { type: "wl_true", w: wB, l: lB }
+                        constraint: { type: "wl_true", w: wB, l: lB },
+                        semanticKey: `wl:${wB}-${lB}`
                     });
-                    // Group-deduction clue: shared handedness group constraint for 5x5 grid
                     const groupHand = chosenS[sC].hand;
                     const handMembers = indices.filter(i => chosenS[i].hand === groupHand);
                     usedSuspectAttrTypes.add("hand");
-                    clueEntries.push({
+                    addUniqueClue(clueEntries, {
                         text: `อาวุธ ${refWeapon(wMap[sC], "name")} อยู่ในมือของผู้ต้องสงสัยที่ "${groupHand}"`,
-                        constraint: { type: "sw_in_group", w: wMap[sC], allowedSuspects: handMembers }
+                        constraint: { type: "sw_in_group", w: wMap[sC], allowedSuspects: handMembers },
+                        semanticKey: `sw_group:${wMap[sC]}-${groupHand}`
                     });
                 } else {
                     // Cases 141-150: Deep multi-hop constraint web (2 triangles + 2 comparatives + disjunction)
-                    clueEntries.push({
-                        text: `${refSuspect(sB, "trait")} ถ้าไม่ได้อยู่ใน${refLocation(lMap[sB], "floor")} ก็ต้องอยู่ใน${refLocation(lMap[sA], "floor")}`,
-                        constraint: { type: "sl_or", s: sB, l1: lMap[sB], l2: lMap[sA] }
+                    addUniqueClue(clueEntries, {
+                        text: `${refSuspect(sB, "eyes")}, คนที่ถือ${refWeapon(wA, "material")} และคนที่อยู่ใน${refLocation(lD, "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        constraint: { type: "distinct_s_w_l", s: sB, w: wA, l: lD },
+                        semanticKey: `distinct:${sB}-${wA}-${lD}`
                     });
-                    // Group-deduction clue: shared handedness group in Extreme 5x5
-                    const extHand = chosenS[killerIdx].hand;
-                    const extHandMembers = indices.filter(i => chosenS[i].hand === extHand);
-                    usedSuspectAttrTypes.add("hand");
-                    clueEntries.push({
-                        text: `พยานหลักฐานยืนยันว่าอาวุธสังหาร (${refWeapon(murderWeaponIdx, "trace")}) ถูกถือโดยผู้ที่ "${extHand}"`,
-                        constraint: { type: "sw_in_group", w: murderWeaponIdx, allowedSuspects: extHandMembers }
+                    addUniqueClue(clueEntries, {
+                        text: `${refSuspect(sD, "hair")}, คนที่ถือ${refWeapon(wC, "material")} และคนที่อยู่ใน${refLocation(lB, "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                        constraint: { type: "distinct_s_w_l", s: sD, w: wC, l: lB },
+                        semanticKey: `distinct:${sD}-${wC}-${lB}`
+                    });
+                    const [tallerS, shorterS] = chosenS[sC].height > chosenS[sB].height ? [sC, sB] : [sB, sC];
+                    const [olderS, youngerS] = chosenS[killerIdx].age > chosenS[sA].age ? [killerIdx, sA] : [sA, killerIdx];
+                    usedSuspectAttrTypes.add("height");
+                    usedSuspectAttrTypes.add("age");
+                    addUniqueClue(clueEntries, {
+                        text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                        constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                        semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
+                    });
+                    addUniqueClue(clueEntries, {
+                        text: `คนที่อยู่ใน${refLocation(lMap[olderS], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[youngerS], "material")}`,
+                        constraint: { type: "comp_age_l_gt_w", l: lMap[olderS], w: wMap[youngerS] },
+                        semanticKey: `comp_age:${lMap[olderS]}-${wMap[youngerS]}`
+                    });
+                    addUniqueClue(clueEntries, {
+                        text: `พบ${refWeapon(wA, "trace")} ตกอยู่ใน${refLocation(lA, "floor")}`,
+                        constraint: { type: "wl_true", w: wA, l: lA },
+                        semanticKey: `wl:${wA}-${lA}`
+                    });
+                    addUniqueClue(clueEntries, {
+                        text: `ถ้า ${refSuspect(sA, "name")} ไม่อยู่ใน${refLocation(lA, "floor")} ก็ต้องอยู่ใน${refLocation(lB, "floor")}`,
+                        constraint: { type: "sl_or", s: sA, l1: lA, l2: lB },
+                        semanticKey: `sl_or:${sA}-${lA}-${lB}`
                     });
                 }
             }
 
             // CRITICAL: Run the Human-Style Logic Grid Solver and add minimal non-guesswork eliminations
-            // until 100% of ALL cells in the 3-way Logic Grid are resolved deterministically!
+            // ONLY on cells that are still unknown (0) so ZERO redundant clues are ever added!
             for (let guard = 0; guard < 40; guard++) {
                 const engine = solveConstraintsOnGrid(N, clueEntries.map(e => e.constraint), chosenS);
                 if (engine.matchesTruth(wMap, lMap)) break;
 
                 let added = false;
-                // Prioritize eliminating remaining 0-cells in SW or SL so the human player gets a clean deduction step
                 for (let s = 0; s < N && !added; s++) {
                     for (let w = 0; w < N; w++) {
                         if (engine.sw[s][w] === 0 && wMap[s] !== w) {
-                            clueEntries.push({
+                            const ok = addUniqueClue(clueEntries, {
                                 text: tenBlock === 0
                                     ? `พยานยืนยันว่า ${refSuspect(s, "name")} ไม่เคยแตะต้อง ${refWeapon(w, "name")}`
                                     : `หลักฐานนิติเวชระบุว่า${refSuspect(s, "eyes")} ไม่เคยหยิบจับ${refWeapon(w, "material")}`,
-                                constraint: { type: "sw_false", s, w }
+                                constraint: { type: "sw_false", s, w },
+                                semanticKey: `sw_not:${s}-${w}`
                             });
-                            added = true;
-                            break;
+                            if (ok) { added = true; break; }
                         }
                     }
                 }
                 for (let s = 0; s < N && !added; s++) {
                     for (let l = 0; l < N; l++) {
                         if (engine.sl[s][l] === 0 && lMap[s] !== l) {
-                            clueEntries.push({
+                            const ok = addUniqueClue(clueEntries, {
                                 text: tenBlock === 0
                                     ? `กล้องวงจรปิดยืนยันว่า ${refSuspect(s, "name")} ไม่ได้เข้าไปใน ${refLocation(l, "name")}`
                                     : `พยานยืนยันว่า${refSuspect(s, "hair")} ไม่ได้ย่างกรายเข้าไปใน${refLocation(l, "floor")}`,
-                                constraint: { type: "sl_false", s, l }
+                                constraint: { type: "sl_false", s, l },
+                                semanticKey: `sl_not:${s}-${l}`
                             });
-                            added = true;
-                            break;
+                            if (ok) { added = true; break; }
                         }
                     }
                 }
@@ -1779,111 +1885,9 @@ function generateAll200NewPuzzles() {
             finalHints = buildForensicNonRedundantHint(caseNum);
         } else {
             // EXTREME DIFFICULTY (Cases 151-200): 5x5 + Witness Statements (4 Truthful, 1 Killer Liar)
-            // Verified by LogicGridEngine so that:
-            //   - Assuming ANY innocent person is the liar produces an immediate contradiction in the Logic Grid!
-            //   - Assuming the true Killer is the liar resolves 100% of the 5x5 Logic Grid with ZERO guesswork!
+            // Build statements FIRST so clues NEVER duplicate any fact or text already in witness statements!
             const [sA, sB, sC, sD] = orderedOthers;
-            const clueEntries = [];
 
-            clueEntries.push(buildCrimeSceneClue());
-
-            const w1 = wMap[sC], l1 = lMap[sC];
-            clueEntries.push({
-                text: `พบ${refWeapon(w1, "trace")} ตกอยู่ใน${refLocation(l1, "floor")}`,
-                constraint: { type: "wl_true", w: w1, l: l1 }
-            });
-
-            const w2 = wMap[sD], l2 = lMap[sD];
-            const decoyPool = indices.filter(l => l !== l2 && l !== crimeSceneIdx);
-            const lDecoy = decoyPool[Math.floor(rand() * decoyPool.length)];
-            const [opt1, opt2] = rand() < 0.5 ? [l2, lDecoy] : [lDecoy, l2];
-            clueEntries.push({
-                text: `อาวุธที่${chosenW[w2].material} ถ้าไม่ได้อยู่ใน${refLocation(opt1, "feature")} ก็ต้องอยู่ใน${refLocation(opt2, "feature")}`,
-                constraint: { type: "wl_or", w: w2, l1: opt1, l2: opt2 }
-            });
-            usedWeaponAttrTypes.add("material");
-
-            const [sOlder, sYounger] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
-            usedSuspectAttrTypes.add("age");
-            clueEntries.push({
-                text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[sOlder], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[sYounger], "material")}`,
-                constraint: { type: "comp_age_l_gt_w", l: lMap[sOlder], w: wMap[sYounger] }
-            });
-
-            if (tenBlock === 0) {
-                clueEntries.push({
-                    text: `${refSuspect(sD, "eyes")} ถูกพบเห็นขณะพก${refWeapon(wMap[sD], "material")}`,
-                    constraint: { type: "sw_true", s: sD, w: wMap[sD] }
-                });
-            } else if (tenBlock === 1) {
-                clueEntries.push({
-                    text: `${refSuspect(sD, "hair")} ถูกพบเห็นขณะพก${refWeapon(wMap[sD], "material")}`,
-                    constraint: { type: "sw_true", s: sD, w: wMap[sD] }
-                });
-                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
-                usedSuspectAttrTypes.add("height");
-                clueEntries.push({
-                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
-                });
-            } else if (tenBlock === 2) {
-                clueEntries.push({
-                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] }
-                });
-                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
-                usedSuspectAttrTypes.add("height");
-                clueEntries.push({
-                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
-                });
-            } else if (tenBlock === 3) {
-                clueEntries.push({
-                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] }
-                });
-                clueEntries.push({
-                    text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wMap[sB], "material")} และคนที่อยู่ใน${refLocation(lMap[sD], "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                    constraint: { type: "distinct_s_w_l", s: sC, w: wMap[sB], l: lMap[sD] }
-                });
-                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
-                usedSuspectAttrTypes.add("height");
-                clueEntries.push({
-                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
-                });
-            } else {
-                clueEntries.push({
-                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] }
-                });
-                clueEntries.push({
-                    text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wMap[sB], "material")} และคนที่อยู่ใน${refLocation(lMap[sD], "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
-                    constraint: { type: "distinct_s_w_l", s: sC, w: wMap[sB], l: lMap[sD] }
-                });
-                const [tallerS, shorterS] = chosenS[sC].height > chosenS[killerIdx].height ? [sC, killerIdx] : [killerIdx, sC];
-                usedSuspectAttrTypes.add("height");
-                clueEntries.push({
-                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
-                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] }
-                });
-                clueEntries.push({
-                    text: `${refSuspect(sB, "trait")} ถ้าไม่ได้อยู่ใน${refLocation(lMap[sB], "floor")} ก็ต้องอยู่ใน${refLocation(lMap[sA], "floor")}`,
-                    constraint: { type: "sl_or", s: sB, l1: lMap[sB], l2: lMap[sA] }
-                });
-            }
-
-            const wBad = wMap[sB], lBad = lMap[sC];
-            clueEntries.push({
-                text: `${refSuspect(sA, "eyes")} ไม่ได้ถือ${refWeapon(wBad, "material")}`,
-                constraint: { type: "sw_false", s: sA, w: wBad }
-            });
-            clueEntries.push({
-                text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน${refLocation(lBad, "floor")}`,
-                constraint: { type: "sl_false", s: sA, l: lBad }
-            });
-
-            // Build 5 witness statements using pure atomic grid constraints (negatable cleanly when testing who lies!)
             const stmtObjs = [];
             for (let s = 0; s < 5; s++) {
                 if (s !== killerIdx) {
@@ -1893,31 +1897,43 @@ function generateAll200NewPuzzles() {
 
                     if (mode === 0) {
                         const trueL = lMap[tS];
+                        const stText = `"${refSuspect(tS, "hair")} กำลังสำรวจอยู่ใน${refLocation(trueL, "feature")}"`;
+                        const semKey = `sl:${tS}-${trueL}`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(semKey);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"${refSuspect(tS, "hair")} กำลังสำรวจอยู่ใน${refLocation(trueL, "feature")}"`,
+                            text: stText,
                             constraint: { type: "sl_true", s: tS, l: trueL }
                         });
                     } else if (mode === 1) {
                         const notW = wMap[s];
+                        const stText = `"${refSuspect(tS, "eyes")} ไม่ได้แตะต้อง${refWeapon(notW, "material")}"`;
+                        const semKey = `sw_not:${tS}-${notW}`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(semKey);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"${refSuspect(tS, "eyes")} ไม่ได้แตะต้อง${refWeapon(notW, "material")}"`,
+                            text: stText,
                             constraint: { type: "sw_false", s: tS, w: notW }
                         });
                     } else {
                         const trueW = wMap[tS];
                         const trueL = lMap[tS];
                         usedWeaponAttrTypes.add("trace");
+                        const stText = `"อาวุธที่ทิ้ง${chosenW[trueW].trace} ถูกพกเข้าไปใน${refLocation(trueL, "floor")}"`;
+                        const semKey = `wl:${trueW}-${trueL}`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(semKey);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"อาวุธที่ทิ้ง${chosenW[trueW].trace} ถูกพกเข้าไปใน${refLocation(trueL, "floor")}"`,
+                            text: stText,
                             constraint: { type: "wl_true", w: trueW, l: trueL }
                         });
                     }
@@ -1927,35 +1943,171 @@ function generateAll200NewPuzzles() {
                     const kMode = caseNum % 3;
                     if (kMode === 0) {
                         const fakeL = lMap[sB];
+                        const stText = `"${refSuspect(tS, "hair")} กำลังสำรวจอยู่ใน${refLocation(fakeL, "feature")}"`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(`sl:${tS}-${fakeL}`);
+                        seenSemanticKeys.add(`sl_not:${tS}-${fakeL}`);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"${refSuspect(tS, "hair")} กำลังสำรวจอยู่ใน${refLocation(fakeL, "feature")}"`,
+                            text: stText,
                             constraint: { type: "sl_true", s: tS, l: fakeL }
                         });
                     } else if (kMode === 1) {
                         const trueW = wMap[tS];
+                        const stText = `"${refSuspect(tS, "eyes")} ไม่ได้แตะต้อง${refWeapon(trueW, "material")}"`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(`sw:${tS}-${trueW}`);
+                        seenSemanticKeys.add(`sw_not:${tS}-${trueW}`);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"${refSuspect(tS, "eyes")} ไม่ได้แตะต้อง${refWeapon(trueW, "material")}"`,
+                            text: stText,
                             constraint: { type: "sw_false", s: tS, w: trueW }
                         });
                     } else {
                         const fakeL = lMap[sC];
                         usedWeaponAttrTypes.add("trace");
+                        const stText = `"อาวุธที่ทิ้ง${chosenW[murderWeaponIdx].trace} ถูกพกเข้าไปใน${refLocation(fakeL, "floor")}"`;
+                        seenClueTexts.add(stText);
+                        seenSemanticKeys.add(`wl:${murderWeaponIdx}-${fakeL}`);
+                        seenSemanticKeys.add(`wl_not:${murderWeaponIdx}-${fakeL}`);
                         stmtObjs.push({
                             suspectIndex: s,
                             name: chosenS[s].name,
                             icon: chosenS[s].icon,
-                            text: `"อาวุธที่ทิ้ง${chosenW[murderWeaponIdx].trace} ถูกพกเข้าไปใน${refLocation(fakeL, "floor")}"`,
+                            text: stText,
                             constraint: { type: "wl_true", w: murderWeaponIdx, l: fakeL }
                         });
                     }
                 }
             }
+
+            const clueEntries = [];
+            addUniqueClue(clueEntries, buildCrimeSceneClue());
+
+            const w1 = wMap[sC], l1 = lMap[sC];
+            addUniqueClue(clueEntries, {
+                text: `พบ${refWeapon(w1, "trace")} ตกอยู่ใน${refLocation(l1, "floor")}`,
+                constraint: { type: "wl_true", w: w1, l: l1 },
+                semanticKey: `wl:${w1}-${l1}`
+            });
+
+            const w2 = wMap[sD], l2 = lMap[sD];
+            const decoyPool = indices.filter(l => l !== l2 && l !== crimeSceneIdx);
+            const lDecoy = decoyPool[Math.floor(rand() * decoyPool.length)];
+            const [opt1, opt2] = rand() < 0.5 ? [l2, lDecoy] : [lDecoy, l2];
+            addUniqueClue(clueEntries, {
+                text: `อาวุธที่${chosenW[w2].material} ถ้าไม่ได้อยู่ใน${refLocation(opt1, "feature")} ก็ต้องอยู่ใน${refLocation(opt2, "feature")}`,
+                constraint: { type: "wl_or", w: w2, l1: opt1, l2: opt2 },
+                semanticKey: `wl_or:${w2}-${opt1}-${opt2}`
+            });
+            usedWeaponAttrTypes.add("material");
+
+            const [sOlder, sYounger] = chosenS[sB].age > chosenS[sA].age ? [sB, sA] : [sA, sB];
+            usedSuspectAttrTypes.add("age");
+            addUniqueClue(clueEntries, {
+                text: `ผู้ต้องสงสัยที่อยู่ใน${refLocation(lMap[sOlder], "sensory")} มีอายุมากกว่าคนที่ถือ${refWeapon(wMap[sYounger], "material")}`,
+                constraint: { type: "comp_age_l_gt_w", l: lMap[sOlder], w: wMap[sYounger] },
+                semanticKey: `comp_age:${lMap[sOlder]}-${wMap[sYounger]}`
+            });
+
+            if (tenBlock === 0) {
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sD, "eyes")} ถูกพบเห็นขณะพก${refWeapon(wMap[sD], "material")}`,
+                    constraint: { type: "sw_true", s: sD, w: wMap[sD] },
+                    semanticKey: `sw:${sD}-${wMap[sD]}`
+                });
+            } else if (tenBlock === 1) {
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sD, "hair")} ถูกพบเห็นขณะพก${refWeapon(wMap[sD], "material")}`,
+                    constraint: { type: "sw_true", s: sD, w: wMap[sD] },
+                    semanticKey: `sw:${sD}-${wMap[sD]}`
+                });
+                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
+                usedSuspectAttrTypes.add("height");
+                addUniqueClue(clueEntries, {
+                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                    semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
+                });
+            } else if (tenBlock === 2) {
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] },
+                    semanticKey: `distinct:${sA}-${wMap[sD]}-${lMap[sB]}`
+                });
+                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
+                usedSuspectAttrTypes.add("height");
+                addUniqueClue(clueEntries, {
+                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                    semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
+                });
+            } else if (tenBlock === 3) {
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] },
+                    semanticKey: `distinct:${sA}-${wMap[sD]}-${lMap[sB]}`
+                });
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wMap[sB], "material")} และคนที่อยู่ใน${refLocation(lMap[sD], "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                    constraint: { type: "distinct_s_w_l", s: sC, w: wMap[sB], l: lMap[sD] },
+                    semanticKey: `distinct:${sC}-${wMap[sB]}-${lMap[sD]}`
+                });
+                const [tallerS, shorterS] = chosenS[sC].height > chosenS[sD].height ? [sC, sD] : [sD, sC];
+                usedSuspectAttrTypes.add("height");
+                addUniqueClue(clueEntries, {
+                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                    semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
+                });
+            } else {
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sA, "hair")}, คนที่ถือ${refWeapon(wMap[sD], "material")} และคนที่อยู่ใน${refLocation(lMap[sB], "floor")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                    constraint: { type: "distinct_s_w_l", s: sA, w: wMap[sD], l: lMap[sB] },
+                    semanticKey: `distinct:${sA}-${wMap[sD]}-${lMap[sB]}`
+                });
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sC, "eyes")}, คนที่ถือ${refWeapon(wMap[sB], "material")} และคนที่อยู่ใน${refLocation(lMap[sD], "feature")} เป็นคนละคนกันทั้งหมด 3 คน`,
+                    constraint: { type: "distinct_s_w_l", s: sC, w: wMap[sB], l: lMap[sD] },
+                    semanticKey: `distinct:${sC}-${wMap[sB]}-${lMap[sD]}`
+                });
+                const [tallerS, shorterS] = chosenS[sC].height > chosenS[killerIdx].height ? [sC, killerIdx] : [killerIdx, sC];
+                usedSuspectAttrTypes.add("height");
+                addUniqueClue(clueEntries, {
+                    text: `คนที่อยู่ใน${refLocation(lMap[tallerS], "feature")} ตัวสูงกว่าคนที่ถือ${refWeapon(wMap[shorterS], "material")}`,
+                    constraint: { type: "comp_height_l_gt_w", l: lMap[tallerS], w: wMap[shorterS] },
+                    semanticKey: `comp_height:${lMap[tallerS]}-${wMap[shorterS]}`
+                });
+                addUniqueClue(clueEntries, {
+                    text: `${refSuspect(sB, "trait")} ถ้าไม่ได้อยู่ใน${refLocation(lMap[sB], "floor")} ก็ต้องอยู่ใน${refLocation(lMap[sA], "floor")}`,
+                    constraint: { type: "sl_or", s: sB, l1: lMap[sB], l2: lMap[sA] },
+                    semanticKey: `sl_or:${sB}-${lMap[sB]}-${lMap[sA]}`
+                });
+                const extHand = chosenS[killerIdx].hand;
+                const extHandMembers = indices.filter(i => chosenS[i].hand === extHand);
+                usedSuspectAttrTypes.add("hand");
+                addUniqueClue(clueEntries, {
+                    text: `พยานหลักฐานยืนยันว่าอาวุธสังหาร (${refWeapon(murderWeaponIdx, "trace")}) ถูกถือโดยผู้ที่ "${extHand}"`,
+                    constraint: { type: "sw_in_group", w: murderWeaponIdx, allowedSuspects: extHandMembers },
+                    semanticKey: `sw_group:${murderWeaponIdx}-${extHand}`
+                });
+            }
+
+            const wBad = wMap[sB], lBad = lMap[sC];
+            addUniqueClue(clueEntries, {
+                text: `${refSuspect(sA, "eyes")} ไม่ได้ถือ${refWeapon(wBad, "material")}`,
+                constraint: { type: "sw_false", s: sA, w: wBad },
+                semanticKey: `sw_not:${sA}-${wBad}`
+            });
+            addUniqueClue(clueEntries, {
+                text: `${refSuspect(sA, "eyes")} ไม่ได้อยู่ใน${refLocation(lBad, "floor")}`,
+                constraint: { type: "sl_false", s: sA, l: lBad },
+                semanticKey: `sl_not:${sA}-${lBad}`
+            });
 
             // Helper to test all 5 liar hypotheses on the Logic Grid Engine
             function checkExtremeGridDeductibility() {
@@ -1979,9 +2131,7 @@ function generateAll200NewPuzzles() {
                 return { validHypotheses, killerSolved };
             }
 
-            // Add minimal non-guesswork grid clues until:
-            //   (1) Every innocent-liar hypothesis hits a grid contradiction (validHypotheses === 1)
-            //   (2) The true-killer-liar hypothesis solves 100% of the 5x5 grid deterministically!
+            // Add minimal non-guesswork grid clues ONLY on unknown (0) cells and never duplicating statements!
             for (let guard = 0; guard < 45; guard++) {
                 const status = checkExtremeGridDeductibility();
                 if (status.validHypotheses === 1 && status.killerSolved) break;
@@ -1997,24 +2147,24 @@ function generateAll200NewPuzzles() {
                 for (let s = 0; s < 5 && !added; s++) {
                     for (let w = 0; w < 5; w++) {
                         if (eng.sw[s][w] === 0 && wMap[s] !== w) {
-                            clueEntries.push({
+                            const ok = addUniqueClue(clueEntries, {
                                 text: `หลักฐานนิติเวชยืนยันว่า${refSuspect(s, "eyes")} ไม่เคยหยิบจับ${refWeapon(w, "material")}`,
-                                constraint: { type: "sw_false", s, w }
+                                constraint: { type: "sw_false", s, w },
+                                semanticKey: `sw_not:${s}-${w}`
                             });
-                            added = true;
-                            break;
+                            if (ok) { added = true; break; }
                         }
                     }
                 }
                 for (let s = 0; s < 5 && !added; s++) {
                     for (let l = 0; l < 5; l++) {
                         if (eng.sl[s][l] === 0 && lMap[s] !== l) {
-                            clueEntries.push({
+                            const ok = addUniqueClue(clueEntries, {
                                 text: `พยานยืนยันว่า${refSuspect(s, "hair")} ไม่ได้ย่างกรายเข้าไปใน${refLocation(l, "floor")}`,
-                                constraint: { type: "sl_false", s, l }
+                                constraint: { type: "sl_false", s, l },
+                                semanticKey: `sl_not:${s}-${l}`
                             });
-                            added = true;
-                            break;
+                            if (ok) { added = true; break; }
                         }
                     }
                 }
