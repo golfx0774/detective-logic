@@ -4,7 +4,7 @@
 //   1. Filling clues & statements into the 3-way Logic Grid (Suspect×Weapon, Suspect×Location, Weapon×Location)
 //      resolves 100% of all grid cells purely through deductive logic — ZERO trial-and-error / guessing required!
 //   2. Crime Scene & Murder Weapon are explicitly established by forensic clues so closing the case is 100% deterministic.
-//   3. Escalates logical depth every 10 cases (globalTier 1..20, stepTier 1..10).
+//   3. Escalates logical depth every 10 cases (globalTier 1..20) and steps smoothly 1..10 within every 50-case tier (stepTier 1..10).
 //   4. Hints provide fresh forensic insights and NEVER duplicate grid cells already deduced from clues/statements.
 
 const HANDCRAFTED_NEW_CASES = [
@@ -1173,7 +1173,7 @@ function generateAll200NewPuzzles() {
 
         const globalTier = Math.floor((caseNum - 1) / 10) + 1; // 1..20 (steps up every 10 cases from 1 to 200)
         const tenBlock = Math.floor((caseNum - tierOffset) / 10); // 0..4 within each 50-case level
-        const stepTier = caseNum % 10 === 0 ? 10 : (tenBlock * 2 + 1);
+        const stepTier = Math.floor((caseNum - tierOffset) / 5) + 1; // 1..10 smoothly every 5 cases within each 50-case level
 
         const world = themedWorlds[idx % themedWorlds.length];
         const plotFn = storyPlots[Math.floor(idx / themedWorlds.length) % storyPlots.length];
