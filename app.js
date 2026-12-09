@@ -3489,18 +3489,25 @@ function checkGridConflicts() {
     uniqueConflicts.sort((a, b) => (b.involvesLast ? 1 : 0) - (a.involvesLast ? 1 : 0));
 
     if (warningEl && textEl) {
-        warningEl.classList.add('hidden');
-        textEl.innerHTML = '';
-    }
+        if (uniqueConflicts.length > 0) {
+            warningEl.classList.remove('hidden');
+            const primaryText = uniqueConflicts[0].text;
+            const extraCount = uniqueConflicts.length - 1;
+            const singleSentence = extraCount > 0
+                ? `${primaryText} (และพบจุดขัดแย้งที่เกี่ยวเนื่องกันอีก ${extraCount} จุดในช่องกรอบแดง)`
+                : primaryText;
 
-    if (uniqueConflicts.length > 0) {
-        const sig = uniqueConflicts.map(c => c.text).join('|');
-        if (sig !== lastConflictSignature) {
-            lastConflictSignature = sig;
-            playSoundEffect('fail');
+            textEl.innerHTML = `<div>⚠️ <strong>ข้อมูลขัดแย้ง:</strong> ${escapeHTML(singleSentence)}</div>`;
+            const sig = uniqueConflicts.map(c => c.text).join('|');
+            if (sig !== lastConflictSignature) {
+                lastConflictSignature = sig;
+                playSoundEffect('fail');
+            }
+        } else {
+            warningEl.classList.add('hidden');
+            textEl.innerHTML = '';
+            lastConflictSignature = "";
         }
-    } else {
-        lastConflictSignature = "";
     }
 
     return conflictCells;
